@@ -11,18 +11,31 @@
     border-bottom: 1px solid rgba(255,255,255,.1); overflow-x: auto; scrollbar-width: none; }
   .bar::-webkit-scrollbar { display: none; }
   .bar button { background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.12); color: #fff;
-    border-radius: 8px; padding: 5px 7px; font: inherit; cursor: pointer; white-space: nowrap; flex: none; }
+    border-radius: 8px; padding: 5px 6px; font: inherit; cursor: pointer; white-space: nowrap; flex: none; }
   #ig { padding: 0; border: 0; background: none; line-height: 0; flex: none; }
-  #ig svg { width: 22px; height: 22px; border-radius: 6px; display: block; }
+  #ig svg { width: 20px; height: 20px; border-radius: 6px; display: block; }
   #ig:hover { background: none; transform: scale(1.08); }
   #ig:active { transform: scale(.96); }
   #full { padding: 4px 6px; }
   #full svg { width: 15px; height: 15px; display: block; fill: none; stroke: currentColor;
     stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  #search { padding: 4px 6px; }
+  #search svg { width: 15px; height: 15px; display: block; fill: none; stroke: currentColor;
+    stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+  .find { display: flex; gap: 6px; padding: 6px; background: rgba(16,16,24,.98);
+    border-bottom: 1px solid rgba(255,255,255,.1); }
+  .find[hidden] { display: none; }
+  .find input { flex: 1; min-width: 0; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.14);
+    border-radius: 8px; padding: 6px 10px; color: #fff; font: inherit; }
+  .find input::placeholder { color: #8e8e9a; }
+  .find input:focus { outline: none; border-color: #ff2b2b; }
+  .find button { flex: none; background: #ff2b2b; border: 0; color: #0a0a0f; font-weight: 600;
+    border-radius: 8px; padding: 6px 12px; font: inherit; cursor: pointer; }
   .bar button:hover { background: rgba(255,255,255,.16); }
   .bar button.on { background: #ff2b2b; border-color: transparent; color: #0a0a0f; font-weight: 600; }
   .bar .sp { flex: 1; }
   iframe { display: block; width: 100%; height: calc(100% - 35px); border: 0; background: #000; }
+  body.finding iframe { height: calc(100% - 76px); }
   .note { position: absolute; left: 0; right: 0; bottom: 0; padding: 9px 10px; font-size: 12px;
     color: #c8c8d4; background: rgba(16,16,24,.98); border-top: 1px solid rgba(255,255,255,.1); }
   .note a { color: #b1ffff; }
@@ -39,10 +52,16 @@
     <button data-go="reels/">Reels</button>
     <button data-go="explore/">Explore</button>
     <button data-go="direct/inbox/">DMs</button>
+    <button id="search" title="Search Instagram" aria-label="Search Instagram"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M16.5 16.5 21 21"/></svg></button>
     <span class="sp"></span>
     <button id="tdplay" title="TDPlay OS in the panel">TDPlay OS</button>
     <button id="full" title="Full screen" aria-label="Full screen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
     <button id="reload" title="Reload">⟳</button>
+  </div>
+  <div class="find" id="find" hidden>
+    <input id="q" type="search" placeholder="Search Instagram…" autocomplete="off" spellcheck="false"
+           aria-label="Search Instagram">
+    <button id="go">Search</button>
   </div>
   <iframe id="f"
           allow="autoplay; encrypted-media; clipboard-write; picture-in-picture; fullscreen"></iframe>

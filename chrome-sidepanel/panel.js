@@ -71,6 +71,29 @@ function openPath(path) {
 });
 document.getElementById("ig").addEventListener("click", function () { openPath(""); });
 
+// Instagram's own search box doesn't open its results inside a frame this narrow, so the panel has its
+// own: it loads Instagram's real search page, which renders here like any other page of theirs.
+var findRow = document.getElementById("find"), findInput = document.getElementById("q");
+var searchBtn = document.getElementById("search");
+function showFind(on) {
+  findRow.hidden = !on;
+  document.body.classList.toggle("finding", !!on);
+  searchBtn.classList.toggle("on", !!on);
+  if (on) { findInput.focus(); findInput.select(); }
+}
+function runFind() {
+  var q = findInput.value.trim();
+  if (!q) return;
+  openPath("explore/search/keyword/?q=" + encodeURIComponent(q));
+}
+searchBtn.addEventListener("click", function () { showFind(findRow.hidden); });
+document.getElementById("go").addEventListener("click", runFind);
+findInput.addEventListener("keydown", function (e) {
+  if (e.key === "Enter") { e.preventDefault(); runFind(); }
+  else if (e.key === "Escape") { showFind(false); }
+});
+
+
 // Full screen. A side panel is browser furniture, so the Fullscreen API may refuse it outright; when it
 // does, Instagram goes full screen the other way — its own window, no tabs and no address bar.
 var fullBtn = document.getElementById("full");
