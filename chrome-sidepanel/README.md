@@ -54,9 +54,12 @@ get *Add to Chrome* → Chrome's own confirmation → the card notices the insta
   taken off the Explore page — in a frame this narrow it can't open its results, so it only wastes taps.
 - Instagram's own links often lead nowhere in a frame: its app gets half way and stops, so a name in Reels
   does nothing, and a name over an open reel shuts the reel and leaves you where you were. `recover.js`
-  watches clicks from inside the frame — on `window`, capturing, from `document_start`, so Instagram can't
-  stop the event before the helper hears it — and, unless the page is showing the link's own address 500 ms later,
-  goes there itself — moving isn't enough to count, since closing a reel moves you too. Clicks Instagram
+  watches from inside the frame — on `window`, capturing, from `document_start`, so Instagram can't stop the
+  event first — and, unless the page is showing the link's own address 500 ms later, goes there itself.
+  It watches **pointerdown/pointerup**, not only clicks: closing the reel takes the name out of the page
+  before the button comes back up, and a click is only delivered when press and release land on the same
+  element, so for that very tap no click event exists at all. A release more than 10px away was a scroll,
+  and is left alone — moving isn't enough to count, since closing a reel moves you too. Clicks Instagram
   does handle are left alone, as are links off the site, ⌘/ctrl-clicks and anything meant for its own tab.
 - An amber dot appears in the bar when Chrome isn't running `recover.js` inside the Instagram frame. Then
   neither the link rescue nor the not-available reload can work, and nothing out here can change that —

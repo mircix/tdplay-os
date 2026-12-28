@@ -7,7 +7,14 @@ chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: true }).catch(functi
 // here, which is what lets the panel open), or straight from the page itself where that is allowed.
 function show(msg, sender, reply) {
   if (!msg) return false;
-  if (msg.ping) { if (reply) reply({ ok: true }); return false; }
+  // A ping answers with enough to tell what is actually installed and whether the helper inside the
+  // Instagram frame is reporting in — otherwise both can only be guessed at from the outside.
+  if (msg.ping) {
+    chrome.storage.session.get("helper").then(function (r) {
+      if (reply) reply({ ok: true, version: chrome.runtime.getManifest().version, helper: r.helper || null });
+    }, function () { if (reply) reply({ ok: true, version: chrome.runtime.getManifest().version, helper: null }); });
+    return true;
+  }
   if (msg.options) { chrome.runtime.openOptionsPage(); if (reply) reply({ ok: true }); return false; }
   if (typeof msg.instagram !== "string") return false;
   var windowId = sender && sender.tab ? sender.tab.windowId : null;   // no tab: TDPlay OS inside the panel, already open
@@ -20,6 +27,16 @@ function show(msg, sender, reply) {
 }
 chrome.runtime.onMessage.addListener(show);
 chrome.runtime.onMessageExternal.addListener(show);
+
+// recover.js says hello from inside every Instagram page it reaches. Noting the last one is what lets a
+// ping answer "yes, Chrome runs the helper in there" — a frame with no tab of its own is the panel's.
+chrome.runtime.onMessage.addListener(function (msg, sender) {
+  if (!msg || !msg.igAlive) return false;
+  chrome.storage.session.set({
+    helper: { at: Date.now(), path: msg.igAlive, inPanel: !(sender && sender.tab) }
+  });
+  return false;
+});
 
 /* ------------------------------------------------------------------------------------------------------
    Artist websites inside TDPlay OS.

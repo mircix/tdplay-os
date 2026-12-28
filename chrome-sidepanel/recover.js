@@ -59,22 +59,62 @@
     var href = (el.getAttribute("href") || "").replace(/\/$/, "");
     return href === "/explore";
   }
-  window.addEventListener("click", function (e) {
-    if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;   // let the browser's own do its thing
-    var tab = e.target && e.target.closest ? e.target.closest('a[href], [role="link"], [role="button"]') : null;
-    if (tab && searchTab(tab)) { try { chrome.runtime.sendMessage({ igSearch: true }); } catch (err) { } }
-    var a = e.target && e.target.closest ? e.target.closest("a[href]") : null;
-    if (!a || a.hasAttribute("download")) return;
-    var target = (a.getAttribute("target") || "").toLowerCase();
-    if (target && target !== "_self") return;                // meant for a tab of its own
-    var href = a.getAttribute("href");
-    if (!href || href.charAt(0) === "#") return;
-    var u; try { u = new URL(href, location.href); } catch (err) { return; }
-    if (u.origin !== location.origin) return;                // only instagram.com, and only in this frame
-    if (arrived(u)) return;                                  // the page we are already on
+
+  /* Instagram's own links often lead nowhere in here. In a frame it is a third-party to itself, so some of
+     what its app keeps between pages is cut off from it, and the handler that should carry you to a profile
+     gets half way: a tap on a name in Reels does nothing at all, and a tap on the name over an open reel
+     shuts the reel and leaves you back where you were. The link itself is sound, so: unless the page is
+     showing that link's own address a moment later, go there ourselves. Moving isn't enough to count —
+     closing the reel moves you too, just not where you asked to go.
+
+     Watched from pointerdown, not only from click: closing the reel pulls the name out of the page before
+     the mouse comes back up, and a click is only delivered when the press and the release land on the same
+     element — so for the very tap this is here to rescue, no click event is ever dispatched. A press and a
+     release in the same spot is the tap; a release somewhere else was a scroll, and is left alone. */
+  function arrived(u) {
+    if (location.pathname.replace(/\/+$/, "") !== u.pathname.replace(/\/+$/, "")) return false;
+    return !u.search || u.search === location.search;
+  }
+  function plain(e) { return !e.button && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey; }
+  function linkAt(e) {
+    var el = e.target && e.target.closest ? e.target.closest("a[href]") : null;
+    if (!el || el.hasAttribute("download")) return null;
+    var target = (el.getAttribute("target") || "").toLowerCase();
+    if (target && target !== "_self") return null;             // meant for a tab of its own
+    var href = el.getAttribute("href");
+    if (!href || href.charAt(0) === "#") return null;
+    var u; try { u = new URL(href, location.href); } catch (err) { return null; }
+    if (u.origin !== location.origin) return null;             // only instagram.com, and only in this frame
+    return u;
+  }
+  var pending = {};
+  function rescue(u) {
+    if (!u || arrived(u) || pending[u.href]) return;            // already there, or already watching this one
+    pending[u.href] = 1;
     setTimeout(function () {
-      if (arrived(u)) return;                                // Instagram's own routing got there first
+      delete pending[u.href];
+      if (arrived(u)) return;                                   // Instagram's own routing got there first
       location.assign(u.href);
     }, 500);
+  }
+
+  var press = null;
+  window.addEventListener("pointerdown", function (e) {
+    press = plain(e) ? { u: linkAt(e), x: e.clientX, y: e.clientY, t: Date.now() } : null;
+  }, true);
+  window.addEventListener("pointerup", function (e) {
+    var p = press; press = null;
+    if (!p || !p.u) return;
+    if (Math.abs(e.clientX - p.x) > 10 || Math.abs(e.clientY - p.y) > 10) return;   // a drag, not a tap
+    if (Date.now() - p.t > 1200) return;                                            // a long press
+    rescue(p.u);
+  }, true);
+  window.addEventListener("pointercancel", function () { press = null; }, true);
+
+  window.addEventListener("click", function (e) {
+    if (!plain(e)) return;                                      // let the browser's own do its thing
+    var tab = e.target && e.target.closest ? e.target.closest('a[href], [role="link"], [role="button"]') : null;
+    if (tab && searchTab(tab)) { try { chrome.runtime.sendMessage({ igSearch: true }); } catch (err) { } }
+    rescue(linkAt(e));
   }, true);
 })();
