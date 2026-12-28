@@ -82,8 +82,10 @@ get *Add to Chrome* → Chrome's own confirmation → the card notices the insta
   there brings the sheet back — `history.back()` to the list, then press that post again from there,
   which is the one way its app opens the sheet. The press waits for the list to finish arriving, or the
   link is still a plain link and simply walks back to the page it came from.
-- **A tap in the feed** (1.15.4) goes to the post's page too, the same as one in a grid — the article's
-  own link to the post says where that is.
+- **A tap in the feed** (1.15.5) goes to the post's page too, the same as one in a grid — the article's
+  own link to the post says where that is. Only the middle of the video counts: Instagram's own controls
+  sit on top of it, so a press within 15% of any edge, or on anything labelled audio, like, save, share,
+  more and the rest, is left to Instagram. Turning the sound on keeps you on the feed, where you were.
 - **Sound** (1.15.3). Instagram starts every video silent. The helper turns it on, but only after you have
   pressed something in the frame, since Chrome refuses sound before that and would pause the video. Mute
   something yourself and it stays muted, on that page and the ones after it, until you turn it back on —

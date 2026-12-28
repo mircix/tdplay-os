@@ -199,13 +199,26 @@
   // In the feed a tap on a post opens the same kind of sheet a grid does, with the same dead header. The
   // article carries its own link to the post, so go to that page instead. Only a press on the post
   // itself: anything that is already a link or a button keeps doing its own job.
+  // Instagram's own controls sit on top of the video — the speaker in one corner, the star and the dots
+  // in the other — and pressing one of those means that control, not the post.
+  var CONTROL = /audio|sound|mute|volume|like|save|share|comment|more|option|follow|profile|story|tag|caption|translat/i;
   function feedPost(e) {
     if (POST.test(location.pathname)) return null;                 // already on one
     if (!e.target || !e.target.closest) return null;
     if (e.target.closest('a[href], button, [role="button"], input, textarea')) return null;
     if (e.target.closest('[role="dialog"]')) return null;          // inside the sheet: its own business
+    var lab = e.target.closest("[aria-label]");
+    if (lab && CONTROL.test(lab.getAttribute("aria-label") || "")) return null;
     var art = e.target.closest("article");
     if (!art) return null;
+    // and it has to be the video itself, in the middle of it: the corners belong to those controls
+    var m = art.querySelector("video") || art.querySelector("img");
+    if (!m) return null;
+    var r = m.getBoundingClientRect();
+    if (!r.width || !r.height) return null;
+    var padX = r.width * 0.15, padY = r.height * 0.15;
+    if (e.clientX < r.left + padX || e.clientX > r.right - padX) return null;
+    if (e.clientY < r.top + padY || e.clientY > r.bottom - padY) return null;
     var a = art.querySelector('a[href*="/p/"], a[href*="/reel/"]');
     if (!a) return null;
     var u; try { u = new URL(a.getAttribute("href"), location.href); } catch (err) { return null; }
