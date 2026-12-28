@@ -187,3 +187,23 @@ touches another site until they do. Reviewers look hard at this one, so answer t
 **If asked about remote code or data collection:** unchanged — none, and none.
 
 Point them at `sw.js` (the `UNFRAME` rule, `rebuild()`, the port bookkeeping) and `options.js`.
+
+## 8. The scripting permission (from 1.15.0)
+
+The dashboard refuses to submit without a justification for `scripting`. Paste this into the Privacy
+practices tab, in the box for that permission:
+
+> The extension registers one content script, inframe.js, at runtime with
+> chrome.scripting.registerContentScripts, and only after the user turns on the optional all-sites
+> permission on the extension's options page. It is registered this way rather than declared in the
+> manifest because it must appear and disappear together with that optional permission, which the user can
+> revoke at any time. The script acts only inside frames whose ancestor origin is this extension — that is,
+> pages shown in this extension's side panel. There it keeps a site's outgoing links inside the panel
+> instead of opening new Chrome tabs, and hides cookie-consent banners, which a framed site can never
+> remember the answer to because Chrome will not return its cookie to a frame embedded in another site. It
+> reads no page content and sends nothing to any server; the only message it sends is the clicked URL, to
+> this extension's own service worker. chrome.scripting is used for nothing else: no executeScript into
+> pages, and no remote code.
+
+Remember **Save draft** before **Submit for review** — the dialog that lists missing justifications does
+not save what you type.
