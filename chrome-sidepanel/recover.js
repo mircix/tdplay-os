@@ -24,9 +24,14 @@
 
   /* Instagram's own links often lead nowhere in here. In a frame it is a third-party to itself, so some of
      what its app keeps between pages is cut off from it, and the handler that should carry you to a profile
-     cancels the click and then gives up — a tap on a name in Reels or in search results does nothing at all.
-     The link itself is sound, so: watch every click, and when the page hasn't moved a moment later, follow
-     the link ourselves. When Instagram does handle it, this notices and stays out of the way. */
+     gets half way: a tap on a name in Reels does nothing at all, and a tap on the name over an open reel
+     shuts the reel and leaves you back where you were. The link itself is sound, so: watch every click, and
+     unless the page is showing the link's own address a moment later, go there ourselves. Moving isn't
+     enough to count — closing the reel moves you too, just not where you asked to go. */
+  function arrived(u) {
+    if (location.pathname.replace(/\/+$/, "") !== u.pathname.replace(/\/+$/, "")) return false;
+    return !u.search || u.search === location.search;
+  }
   document.addEventListener("click", function (e) {
     if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;   // let the browser's own do its thing
     var a = e.target && e.target.closest ? e.target.closest("a[href]") : null;
@@ -37,10 +42,9 @@
     if (!href || href.charAt(0) === "#") return;
     var u; try { u = new URL(href, location.href); } catch (err) { return; }
     if (u.origin !== location.origin) return;                // only instagram.com, and only in this frame
-    if (u.href === location.href) return;                    // the page we are already on
-    var from = location.href;
+    if (arrived(u)) return;                                  // the page we are already on
     setTimeout(function () {
-      if (location.href !== from) return;                    // Instagram's own routing got there first
+      if (arrived(u)) return;                                // Instagram's own routing got there first
       location.assign(u.href);
     }, 500);
   }, true);

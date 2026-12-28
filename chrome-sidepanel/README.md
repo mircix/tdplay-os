@@ -50,10 +50,11 @@ get *Add to Chrome* → Chrome's own confirmation → the card notices the insta
 - The ⌕ button opens a search row under the bar. Instagram's own search box doesn't open its results
   inside a frame this narrow, so this loads Instagram's real search page instead — Enter runs it, Esc
   closes the row. **@someone** goes straight to that profile, and so does a pasted instagram.com address.
-- Instagram's own links often lead nowhere in a frame: its app cancels the click and then gives up, so a
-  name in Reels or in a result list does nothing. `recover.js` watches clicks from inside the frame and,
-  when the page hasn't moved 500 ms later, follows the link itself. Clicks Instagram does handle are left
-  alone, as are links off the site, ⌘/ctrl-clicks and anything meant for a tab of its own.
+- Instagram's own links often lead nowhere in a frame: its app gets half way and stops, so a name in Reels
+  does nothing, and a name over an open reel shuts the reel and leaves you where you were. `recover.js`
+  watches clicks from inside the frame and, unless the page is showing the link's own address 500 ms later,
+  goes there itself — moving isn't enough to count, since closing a reel moves you too. Clicks Instagram
+  does handle are left alone, as are links off the site, ⌘/ctrl-clicks and anything meant for its own tab.
 - The ⤢ button beside **TDPlay OS** goes full screen. A side panel is browser furniture, so Chrome may
   refuse the Fullscreen API there; when it does, the button opens whatever the panel is showing as its
   own full-screen window instead — no tabs, no address bar. Press it again, or Esc, to come back.
