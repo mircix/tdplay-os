@@ -98,15 +98,26 @@
     }, 500);
   }
 
+  /* Tapping a reel in a grid opens it as a sheet over the page, and the name on that sheet is the one link
+     Instagram's app won't follow in here. Its own full page for the same reel — the one with a back arrow
+     and the name across the top — has no such trouble: the header is the page's, not a layer over it. So a
+     tap on a post or a reel goes straight to that page, and the sheet never opens. Stopped at the press,
+     before Instagram's app sees it; the move to the page happens on release, so a drag still costs nothing. */
+  var POST = /^\/(?:[A-Za-z0-9._]+\/)?(?:p|reel)\/[^/]+\/?$/;
+
   var press = null;
   window.addEventListener("pointerdown", function (e) {
-    press = plain(e) ? { u: linkAt(e), x: e.clientX, y: e.clientY, t: Date.now() } : null;
+    if (!plain(e)) { press = null; return; }
+    var u = linkAt(e);
+    press = { u: u, x: e.clientX, y: e.clientY, t: Date.now(), page: !!(u && POST.test(u.pathname)) };
+    if (press.page) { e.preventDefault(); e.stopImmediatePropagation(); }
   }, true);
   window.addEventListener("pointerup", function (e) {
     var p = press; press = null;
     if (!p || !p.u) return;
     if (Math.abs(e.clientX - p.x) > 10 || Math.abs(e.clientY - p.y) > 10) return;   // a drag, not a tap
     if (Date.now() - p.t > 1200) return;                                            // a long press
+    if (p.page) { e.preventDefault(); e.stopImmediatePropagation(); location.assign(p.u.href); return; }
     rescue(p.u);
   }, true);
   window.addEventListener("pointercancel", function () { press = null; }, true);

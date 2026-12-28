@@ -1,0 +1,55 @@
+/* Runs inside the websites the side panel shows — and only there. A frame of ours has this extension
+   among its ancestor origins; the same page in an ordinary tab, or framed by somebody else, does not,
+   and this script leaves it completely alone.
+
+   Two jobs:
+   - a link meant for a new tab stays in the panel instead, as a tab of the panel's own (and an Instagram
+     link lands on the Instagram tab, where you're already signed in);
+   - consent banners are hidden. A site's "remember my choice" is a cookie it writes for itself, and in a
+     frame belonging to another site Chrome won't hand that cookie back on the next page, so the banner
+     returns however many times it is answered. Nothing out here can change that, so rather than leave an
+     unanswerable dialog over every page, the banner is kept out of sight. Nothing is accepted on your
+     behalf: no choice is sent, so the site stays on its own defaults. */
+(function () {
+  var me = "chrome-extension://" + chrome.runtime.id, mine = false;
+  try {
+    var a = location.ancestorOrigins || [];
+    for (var i = 0; i < a.length; i++) if (a[i] === me) mine = true;
+  } catch (e) { }
+  if (!mine) return;
+  if (/(^|\.)instagram\.com$/.test(location.hostname)) return;              // recover.js has that one
+  if (/(^|\.)mircix\.github\.io$/.test(location.hostname)) return;          // TDPlay OS speaks for itself
+  if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) return;
+
+  // The usual consent managers, by the container each one is known by. Deliberately a list of names, not
+  // a guess at anything that looks like a banner, so nothing of the site itself can disappear.
+  var CMP = ["#onetrust-consent-sdk", "#onetrust-banner-sdk", "#ot-sdk-btn-floating",
+    "#CybotCookiebotDialog", "#CybotCookiebotDialogBodyUnderlay", "#CookiebotWidget",
+    "#usercentrics-root", "#didomi-host", "#qc-cmp2-container", ".qc-cmp2-container",
+    "#truste-consent-track", ".osano-cm-window", "#cookie-law-info-bar", "#cookiescript_injected",
+    "#cmpbox", "#cmpbox2", ".fc-consent-root", "#gdpr-cookie-message", ".cc-window", "#klaro"];
+  var css = document.createElement("style");
+  css.textContent = CMP.join(",") + "{display:none !important}";
+  (document.head || document.documentElement).appendChild(css);
+  // some of them lock the page behind the banner; it is going nowhere, so give scrolling back
+  setTimeout(function () {
+    [document.documentElement, document.body].forEach(function (el) {
+      if (el && getComputedStyle(el).overflow === "hidden") el.style.setProperty("overflow", "auto", "important");
+    });
+  }, 800);
+
+  // A link that wants a window of its own would leave the panel for a Chrome tab. Keep it here instead.
+  window.addEventListener("click", function (e) {
+    if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;    // the browser's own way out
+    var el = e.target && e.target.closest ? e.target.closest("a[href]") : null;
+    if (!el || el.hasAttribute("download")) return;
+    var target = (el.getAttribute("target") || "").toLowerCase();
+    if (!target || target === "_self") return;                                   // ordinary browsing: let it be
+    var u; try { u = new URL(el.getAttribute("href"), location.href); } catch (err) { return; }
+    if (u.protocol !== "https:" && u.protocol !== "http:") return;               // mailto:, tel:, intents
+    e.preventDefault();
+    var ig = /(^|\.)instagram\.com$/.test(u.hostname);
+    try { chrome.runtime.sendMessage(ig ? { instagram: u.pathname.replace(/^\//, "") + u.search } : { site: u.href }); }
+    catch (err) { }
+  }, true);
+})();

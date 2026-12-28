@@ -72,6 +72,15 @@ get *Add to Chrome* → Chrome's own confirmation → the card notices the insta
 - If Instagram's app lands on “Sorry, this page isn't available” for a page that is fine, `recover.js`
   notices from inside the frame and the panel loads that address properly. If the same page comes back
   wrong, a small bar offers **Try again** and **Open in a tab** rather than reloading forever.
+- **A reel opens as its own page** (1.15.0). Tapping one in a grid used to open Instagram's sheet over the
+  page, whose header is the one link its app won't follow in a frame. `recover.js` stops that press before
+  Instagram sees it and goes to the reel's own page instead. Only `/p/<id>/` and `/reel/<id>/` links;
+  `/reels/`, a profile and the rest are left alone, and a drag costs nothing since the move is on release.
+- **Websites in the panel behave** (1.15.0). `inframe.js` is registered once the all-sites permission is
+  granted and acts only in frames whose ancestor is this extension. A link meant for a new tab stays in the
+  panel (an Instagram one lands on the Instagram tab), and consent banners are hidden by name: a site's
+  "remember my choice" is its own cookie, which Chrome won't hand back to a frame belonging to another
+  site, so the banner returns however often it is answered. Nothing is accepted on anyone's behalf.
 - **Tabs** (1.14.0). Chrome gives a side panel none, so the panel keeps its own: a frame per thing it is
   holding open, all alive, one on show — coming back to Instagram finds it where you left it instead of
   loading it again. The strip hides itself while there is only one. Five at most; past that the one you

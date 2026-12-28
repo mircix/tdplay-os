@@ -79,11 +79,28 @@ function rebuild() {
     // a frame belonging to no tab, which in this extension means the panel and nothing else.
     if (ok) add.push({ id: PANEL_ANY, priority: 1, action: strip, condition: { resourceTypes: ["sub_frame"], tabIds: [-1] } });
     return chrome.declarativeNetRequest.updateSessionRules({ removeRuleIds: [UNFRAME, PANEL_ANY], addRules: add })
+      .then(function () { return helperIn(ok); })
       .then(function () { return ok; });
   }).catch(function (e) {
     console.error("TDPlay OS: couldn't set the framing rule", e);
     return false;
   });
+}
+
+// inframe.js can only be put into other people's pages once there is permission for them, so it comes and
+// goes with it. It decides for itself whether the page it landed in belongs to the panel.
+function helperIn(ok) {
+  var want = {
+    id: "inframe",
+    js: ["inframe.js"],
+    matches: ["http://*/*", "https://*/*"],
+    allFrames: true,
+    runAt: "document_start"
+  };
+  return chrome.scripting.getRegisteredContentScripts({ ids: ["inframe"] }).then(function (have) {
+    if (ok && !have.length) return chrome.scripting.registerContentScripts([want]);
+    if (!ok && have.length) return chrome.scripting.unregisterContentScripts({ ids: ["inframe"] });
+  }).catch(function (e) { console.error("TDPlay OS: couldn't set up the in-frame helper", e); });
 }
 
 function tell(ok) {
