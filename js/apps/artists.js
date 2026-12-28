@@ -46,7 +46,7 @@
             TD.h("div", { "class": "pill-row", style: "margin-top:10px" }, TD.ui.playButtons(A.items, A.name).concat([
               A.site ? TD.h("button", { "class": "btn", html: TD.icons.site + (C.frameable(A.site) === false ? " Website ↗" : " Website"), title: C.frameable(A.site) === false ? "Opens in a new tab — this site doesn't allow embedding" : "Open inside TDPlay OS", onclick: function () { TD.open("browser", { url: A.site, title: A.name }); } }) : null,
               A.items.filter(function (i) { return i.apple; })[0] ? TD.h("button", { "class": "btn apple", html: TD.icons.appleG, title: "Apple Music", onclick: function () { var it = A.items.filter(function (i) { return i.apple; })[0]; TD.open("apple", { link: it.apple, item: it, label: A.name }); } }) : null,
-              A.site ? TD.h("a", { "class": "btn sm", href: A.site, target: "_blank", rel: "noopener", html: TD.icons.ext + " Open site", onclick: function (e) { if (TD.openInPanel(A.site)) e.preventDefault(); } }) : null
+              A.site ? TD.h("a", { "class": "btn sm", href: A.site, target: "_blank", rel: "noopener", html: TD.icons.ext + " Open in a new tab", title: "Leave the OS and open it in Chrome", onclick: function (e) { if (TD.openInPanel(A.site)) e.preventDefault(); } }) : null
             ]))
           ])]);
         main.appendChild(head);
