@@ -67,4 +67,10 @@ get *Add to Chrome* → Chrome's own confirmation → the card notices the insta
 - If Instagram's app lands on “Sorry, this page isn't available” for a page that is fine, `recover.js`
   notices from inside the frame and the panel loads that address properly. If the same page comes back
   wrong, a small bar offers **Try again** and **Open in a tab** rather than reloading forever.
+- **Artist websites inside TDPlay OS** (1.12.0). About half of them send X-Frame-Options or a CSP
+  `frame-ancestors`, so the OS has to throw them out to a tab. Press *Turn it on* on the extension's
+  options page and Chrome asks for access to all sites; after that `sw.js` keeps a session rule that strips
+  the framing headers from **sub_frame requests in tabs that have TDPlay OS open** — nothing else, nowhere
+  else. `bridge.js` holds a port open per OS frame, so the rule follows those tabs and disappears with the
+  last one. Turn it off on the same page and the rule goes with the permission.
 - Full screen is left alone — the panel shows beside a window the browser put full screen itself.

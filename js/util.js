@@ -328,6 +328,18 @@ window.TD = window.TD || {};
 
   var noPanelOnce = false;
   TD.phoneWindowDirect = function (url, name) { noPanelOnce = true; return TD.phoneWindow(url, name); };
+  // About half the artist websites send a header that forbids being drawn inside another page. Only the
+  // extension can lift it, and only once it has been allowed to; bridge.js keeps this attribute in step.
+  TD.unframe = function () {
+    try { return document.documentElement.getAttribute("data-tdplay-unframe") === "1"; } catch (e) { return false; }
+  };
+  TD.canUnframe = function () { return bridged() && !TD.unframe(); };     // there, but not switched on yet
+  TD.askUnframe = function () {                                           // opens the extension's own page
+    if (!bridged()) return false;
+    try { document.documentElement.dispatchEvent(new CustomEvent("tdplay-options", { bubbles: true })); } catch (e) { return false; }
+    return true;
+  };
+
   // the path inside instagram.com ("sabrinaclaudio/", "p/<id>/"), or null for any other address
   TD.igPath = function (url) {
     var m = /^https?:\/\/(?:www\.)?instagram\.com(?:\/(.*))?$/i.exec((url || "").trim());

@@ -11,7 +11,7 @@
       var bFwd = TD.h("button", { "class": "btn icon sm", html: TD.icons.fwd, title: "Forward", onclick: function () { if (pos < hist.length - 1) { pos++; load(hist[pos], true); } } });
       var bReload = TD.h("button", { "class": "btn icon sm", html: TD.icons.reload, title: "Reload", onclick: function () { if (frame.src) frame.src = frame.src; } });
       var bHome = TD.h("button", { "class": "btn icon sm", html: TD.icons.artists, title: "Artists start page", onclick: function () { showStart(); } });
-      var bExt = TD.h("button", { "class": "btn icon sm", html: TD.icons.ext, title: "Open in a new tab", onclick: function () { if (hist[pos]) window.open(hist[pos], "_blank"); } });
+      var bExt = TD.h("button", { "class": "btn sm", html: TD.icons.ext + " Open in My Browser", title: "Open this page in Chrome, outside TDPlay OS", onclick: function () { if (hist[pos]) window.open(hist[pos], "_blank"); } });
       var bar = TD.h("div", { "class": "app-toolbar", style: "flex-wrap:nowrap" }, [bBack, bFwd, bReload, bHome, url, bExt]);
       var view = TD.h("div", { style: "flex:1;min-height:0;position:relative;display:flex;flex-direction:column" });
       var frame = TD.h("iframe", { "class": "frame", allow: "autoplay; encrypted-media; fullscreen; picture-in-picture; clipboard-write", referrerpolicy: "no-referrer-when-downgrade", hidden: true });
@@ -51,7 +51,8 @@
         if (C.frameable(u) === false) {
           // the site sends X-Frame-Options / CSP: it will never render in here, so don't pretend
           window.open(u, "_blank", "noopener");
-          TD.notify(TD.domain(u) + " opened in a new tab", "This site doesn't allow being shown inside other apps.", { icon: TD.icons.browser, ms: 3500 });
+          if (TD.canUnframe()) TD.notify(TD.domain(u) + " opened in a new tab", "This site refuses to be shown inside other apps \u2014 the side panel extension can lift that. Click to set it up.", { icon: TD.icons.browser, ms: 8000, onclick: TD.askUnframe });
+          else TD.notify(TD.domain(u) + " opened in a new tab", "This site doesn't allow being shown inside other apps.", { icon: TD.icons.browser, ms: 3500 });
           if (!hist.length) showStart();
           return;
         }
@@ -60,7 +61,7 @@
         url.value = u; start.hidden = true; frame.hidden = false; hint.hidden = true;
         frame.src = u;
         win.setTitle((title || TD.domain(u)) + " — Artist Websites");
-        bBack.disabled = pos <= 0; bFwd.disabled = pos >= hist.length - 1;
+        bBack.disabled = pos <= 0; bFwd.disabled = pos >= hist.length - 1; bExt.disabled = !hist[pos];
         // We can't tell from here whether a site blocks framing; offer the way out after a moment.
         if (C.frameable(u) === true) return;
         hintTimer = setTimeout(function () {
@@ -79,7 +80,7 @@
         return t;
       }
       function showStart(query) {
-        clearTimeout(hintTimer); frame.hidden = true; if (frame.src !== "about:blank") frame.src = "about:blank"; start.hidden = false; hint.hidden = true; win.setTitle("Artist Websites");
+        clearTimeout(hintTimer); bExt.disabled = true; frame.hidden = true; if (frame.src !== "about:blank") frame.src = "about:blank"; start.hidden = false; hint.hidden = true; win.setTitle("Artist Websites");
         if (!query) url.value = "";
         TD.clear(start); start.scrollTop = 0;
         if (query) {

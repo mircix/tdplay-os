@@ -264,6 +264,7 @@
     return fetch("sites.json", { cache: "default" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { C.sites = j && j.sites || {}; TD.bus.emit("sites:ready"); }).catch(function () { C.sites = {}; });
   };
   C.frameable = function (url) {                     // true / false / undefined (unknown)
+    if (TD.unframe && TD.unframe()) return true;     // the extension lifts the header inside the OS's tab
     if (!C.sites) return undefined;
     var e = C.sites[TD.domain(url).toLowerCase()];
     return e ? !!e.f : undefined;

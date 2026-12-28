@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>TDPlay OS — Side Panel settings</title>
+<style>
+  :root { color-scheme: dark; }
+  html, body { margin: 0; background: #07070c; color: #fff;
+    font: 15px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+  main { max-width: 620px; margin: 0 auto; padding: 48px 24px 64px; }
+  h1 { font-size: 24px; margin: 0 0 4px; }
+  .sub { color: #8e8e9a; margin: 0 0 32px; }
+  .card { background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.1); border-radius: 14px; padding: 20px 22px; }
+  h2 { font-size: 17px; margin: 0 0 8px; }
+  p { margin: 0 0 12px; color: #c8c8d4; }
+  ul { margin: 0 0 14px; padding-left: 20px; color: #c8c8d4; }
+  li { margin-bottom: 5px; }
+  .state { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; margin-bottom: 14px; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; background: #6e6e78; }
+  .on .dot { background: #3fd964; }
+  button { font: inherit; font-weight: 600; border: 0; border-radius: 9px; padding: 9px 16px; cursor: pointer; }
+  .go { background: #ff2b2b; color: #0a0a0f; }
+  .off { background: rgba(255,255,255,.1); color: #fff; border: 1px solid rgba(255,255,255,.16); }
+  .note { font-size: 13px; color: #8e8e9a; margin-top: 16px; }
+  a { color: #b1ffff; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Side Panel for Instagram</h1>
+  <p class="sub">One setting, and it is off until you say otherwise.</p>
+  <div class="card" id="card">
+    <h2>Show any artist website inside TDPlay OS</h2>
+    <p>About half of the websites in TDPlay OS send a header telling browsers never to draw them inside
+      another page, so the OS has to throw them out to a tab of their own. With your permission this
+      extension can lift that header — <b>only for pages inside a TDPlay OS tab</b>, and only while one is
+      open.</p>
+    <ul>
+      <li>Chrome will ask for access to all websites. That is the only access that covers an artist whose
+        website could be any address at all.</li>
+      <li>The extension reads nothing. It removes framing headers from pages loading inside TDPlay OS, and
+        touches nothing anywhere else.</li>
+      <li>That header protects against clickjacking. Inside your own desktop, on pages you opened yourself,
+        that is your call to make — and you can take it back here at any time.</li>
+    </ul>
+    <div class="state" id="state"><span class="dot"></span><span id="word">Off</span></div>
+    <div><button id="btn" class="go">Turn it on</button></div>
+    <p class="note" id="note"></p>
+  </div>
+</main>
+<script src="options.js"></script>
+</body>
+</html>

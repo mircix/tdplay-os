@@ -1,5 +1,6 @@
 /* TDPlay OS — Instagram side panel: the toolbar button opens the panel, and so does Instagram in TDPlay OS.
-   The framing rule lives in panel.js. */
+   The panel's own framing rule lives in panel.js; the one for websites inside TDPlay OS lives here, because
+   it has to follow the OS's tab and only exists while such a tab is open. */
 chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: true }).catch(function () { });
 
 // "Show Instagram": from bridge.js in a TDPlay OS page (the usual way — a click there still counts as one
@@ -7,6 +8,7 @@ chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: true }).catch(functi
 function show(msg, sender, reply) {
   if (!msg) return false;
   if (msg.ping) { if (reply) reply({ ok: true }); return false; }
+  if (msg.options) { chrome.runtime.openOptionsPage(); if (reply) reply({ ok: true }); return false; }
   if (typeof msg.instagram !== "string") return false;
   var windowId = sender && sender.tab ? sender.tab.windowId : null;   // no tab: TDPlay OS inside the panel, already open
   // first thing, while the click still counts
@@ -18,3 +20,70 @@ function show(msg, sender, reply) {
 }
 chrome.runtime.onMessage.addListener(show);
 chrome.runtime.onMessageExternal.addListener(show);
+
+/* ------------------------------------------------------------------------------------------------------
+   Artist websites inside TDPlay OS.
+
+   Half the artist websites send X-Frame-Options or a CSP frame-ancestors header, so Chrome refuses to draw
+   them in the OS's Artist Websites window and the OS has to throw them out to a tab. Lifting that is the
+   same trick the panel uses for Instagram, with two differences: the frames live in an ordinary tab, so the
+   rule is pinned to the tabs TDPlay OS is actually open in; and the pages belong to anyone, so Chrome wants
+   access to all sites before it will let us touch their headers. That access is optional and asked for on
+   the options page — until it is granted this rule does nothing at all. */
+var UNFRAME = 3;
+var SITES = { origins: ["http://*/*", "https://*/*"] };
+var STRIP = ["x-frame-options", "frame-options", "content-security-policy", "content-security-policy-report-only",
+  "cross-origin-opener-policy", "cross-origin-embedder-policy", "cross-origin-resource-policy"];
+
+var ports = new Set();          // one per TDPlay OS frame that is open right now
+var tabs = new Map();           // tab id → how many of its frames are TDPlay OS
+
+function allowed() {
+  return chrome.permissions.contains(SITES).catch(function () { return false; });
+}
+
+// The rule is rebuilt from scratch every time, so it always names exactly the tabs that have TDPlay OS in
+// them. No tabs, or no permission, and there is no rule at all.
+function rebuild() {
+  return allowed().then(function (ok) {
+    var ids = Array.from(tabs.keys());
+    var add = (ok && ids.length) ? [{
+      id: UNFRAME,
+      priority: 1,
+      action: {
+        type: "modifyHeaders",
+        responseHeaders: STRIP.map(function (h) { return { header: h, operation: "remove" }; })
+      },
+      condition: { resourceTypes: ["sub_frame"], tabIds: ids }
+    }] : [];
+    return chrome.declarativeNetRequest.updateSessionRules({ removeRuleIds: [UNFRAME], addRules: add })
+      .then(function () { return ok; });
+  }).catch(function (e) {
+    console.error("TDPlay OS: couldn't set the framing rule", e);
+    return false;
+  });
+}
+
+function tell(ok) {
+  ports.forEach(function (p) { try { p.postMessage({ unframe: !!ok }); } catch (e) { } });
+}
+
+chrome.runtime.onConnect.addListener(function (port) {
+  if (port.name !== "tdplay-os") return;
+  var tabId = port.sender && port.sender.tab ? port.sender.tab.id : null;
+  ports.add(port);
+  if (tabId != null) tabs.set(tabId, (tabs.get(tabId) || 0) + 1);
+  // The frame going away — closed, or navigated somewhere that isn't TDPlay OS — takes its tab off the rule.
+  port.onDisconnect.addListener(function () {
+    ports.delete(port);
+    if (tabId != null) {
+      var n = (tabs.get(tabId) || 1) - 1;
+      if (n > 0) tabs.set(tabId, n); else tabs.delete(tabId);
+    }
+    rebuild();
+  });
+  rebuild().then(function (ok) { try { port.postMessage({ unframe: !!ok }); } catch (e) { } });
+});
+
+chrome.permissions.onAdded.addListener(function () { rebuild().then(tell); });
+chrome.permissions.onRemoved.addListener(function () { rebuild().then(tell); });

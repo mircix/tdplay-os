@@ -166,3 +166,24 @@ python3 tools/pack_extension.py --version 1.3.0
 ```
 
 The published id never changes, so `js/config.js` stays as it is.
+
+## 7. The all-sites permission (from 1.12.0)
+
+1.12.0 adds `optional_host_permissions: ["http://*/*", "https://*/*"]`. It is **optional**: Chrome asks for
+it only when someone presses *Turn it on* on the extension's options page, and nothing in the extension
+touches another site until they do. Reviewers look hard at this one, so answer the dashboard honestly:
+
+**Why does your extension need "host permissions for all sites"?**
+
+> TDPlay OS (tdplay.site, served from mircix.github.io/tdplay-os) is a music desktop whose "Artist Websites"
+> window shows an artist's own site inside the app. About half of those sites send X-Frame-Options or a CSP
+> frame-ancestors header, so Chrome refuses to render them and the app has to push them out to a separate
+> tab. With the user's permission the extension removes those framing headers — through a declarativeNetRequest
+> session rule restricted to sub_frame requests in tabs that have TDPlay OS open, and removed the moment the
+> last such tab closes. Artists' websites can be at any address, so no narrower host list is possible. The
+> permission is optional, requested from the options page on an explicit click, and revocable there. The
+> extension reads no page content and sends nothing anywhere.
+
+**If asked about remote code or data collection:** unchanged — none, and none.
+
+Point them at `sw.js` (the `UNFRAME` rule, `rebuild()`, the port bookkeeping) and `options.js`.
