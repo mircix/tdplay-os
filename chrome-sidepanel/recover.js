@@ -69,9 +69,22 @@
     }
   }
 
-    var reported = "", said = "";
+    // The panel has a Back button of its own now, in the bar, and it works on every page — including the
+  // reel viewer, where Instagram offers none. Its own chevron on a post page sits directly under ours,
+  // two arrows a few pixels apart, so take that one out of the way. Hidden rather than removed, so the
+  // header's title stays where it is.
+  function tidyBack() {
+    if (!POST.test(location.pathname)) return;
+    var g = document.querySelector('[aria-label="Back" i]');
+    if (!g || g.getAttribute("data-td-back")) return;
+    g.setAttribute("data-td-back", "1");
+    (g.closest('[role="button"], button, a') || g).style.visibility = "hidden";
+  }
+
+  var reported = "", said = "";
   setInterval(function () {
     tidySearch();
+    tidyBack();
     sound();
     var where = location.pathname + location.search;
     // the panel can't read this frame, so tell it where we are: that is what its ↗ hands to a real tab

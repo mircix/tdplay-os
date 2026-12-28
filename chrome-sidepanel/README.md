@@ -109,6 +109,9 @@ get *Add to Chrome* → Chrome's own confirmation → the card notices the insta
   comments exist only in the column Instagram draws from about 736px up. So the glyph asks the panel to
   lay *that one page* out at 760 and scale it down to fit — the comments column appears, and the page
   goes back to phone width as soon as the frame moves on.
+- **One back arrow, not two** (1.18.1). Instagram's own chevron on a post page sits directly under the
+  panel's, so it is hidden (visibility, not display, so the header's title stays centred). The panel's
+  works everywhere, including the reel viewer, where Instagram offers none.
 - **Back and Forward** (1.17.0 / 1.18.0), first in the bar, work on any page — the reel viewer has no back of its own and
   Instagram's pages have none in this layout. A frame's history is closed to the panel, so the panel
   posts `{tdplayBack:true}` to the page and the helper inside walks it: `navigation.canGoBack` first,
