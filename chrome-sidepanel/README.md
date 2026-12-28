@@ -76,9 +76,14 @@ get *Add to Chrome* → Chrome's own confirmation → the card notices the insta
   window carry social icons, and the Instagram one left for a Chrome tab. `inframe.js` now also runs in
   frames whose ancestor is tdplay.site or the OS itself, and takes that one link into the side panel.
   Only Instagram there — everything else is the OS's business, and is left exactly as it was.
-- **Comments** (1.15.1). Like and repost happen where they are, so they work; comments ask the app for a
-  layer over the page, which never arrives in a frame. The press now goes to `/p/<id>/comments/`, the page
-  Instagram keeps for the same thing. Only on a post's own page, where the address supplies the id.
+- **Comments** (1.15.3). Like and repost happen where they are, so they work; the comment glyph asks the
+  app for a layer that never arrives in a frame. `/p/<id>/comments/` is no use either — Instagram sends it
+  straight back to the post, which only looks like a reload — so the glyph now presses the page's own
+  **View all N comments** line instead, and failing that puts the cursor in the comment box.
+- **Sound** (1.15.3). Instagram starts every video silent. The helper turns it on, but only after you have
+  pressed something in the frame, since Chrome refuses sound before that and would pause the video. Mute
+  something yourself and it stays muted, on that page and the ones after it, until you turn it back on —
+  a mute within 1.5s of a real press is yours, one the player makes on its own is not.
 - **↗ works for Instagram too** (1.15.1). `recover.js` reports the frame's address as it browses (nothing
   out here can read a cross-origin frame), so the arrow hands the page you are actually on to a real tab.
 - **A reel opens as its own page** (1.15.0). Tapping one in a grid used to open Instagram's sheet over the
