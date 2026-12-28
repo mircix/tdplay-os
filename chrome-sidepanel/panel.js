@@ -185,6 +185,7 @@ helper.addEventListener("click", function () {
   setTimeout(function () { fix.hidden = true; }, 12000);
 });
 chrome.runtime.onMessage.addListener(function (msg) {
+  if (msg && msg.igSearch) { showFind(true); return; }    // search pressed in Instagram's own bottom bar
   if (msg && msg.igAlive) { watching = true; helper.hidden = true; console.log("TDPlay panel: the Instagram frame is being watched (" + msg.igAlive + ")"); return; }
   if (!msg || typeof msg.igError !== "string") return;
   var where = msg.igError, now = Date.now();

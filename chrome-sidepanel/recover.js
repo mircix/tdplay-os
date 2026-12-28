@@ -13,8 +13,25 @@
 
   try { chrome.runtime.sendMessage({ igAlive: location.pathname }); } catch (e) { }   // the panel notes we're here
 
+  // Instagram's search box can't open its results in a frame this narrow — it sits there taking taps and
+  // giving nothing back. On Explore, where it lives, take it out; the panel's own row does that job.
+  function tidySearch() {
+    if (!/^\/explore/.test(location.pathname)) return;
+    var i = document.querySelector('input[placeholder="Search"], input[aria-label="Search input"]');
+    if (!i || i.getAttribute("data-td-tidy")) return;
+    i.setAttribute("data-td-tidy", "1");
+    var box = i;
+    for (var k = 0; k < 2; k++) {                       // take the wrapper too, but only while it holds
+      var p = box.parentElement;                        // nothing else of its own
+      if (!p || p.querySelector('a[href], button, input:not([data-td-tidy])')) break;
+      box = p;
+    }
+    box.style.display = "none";
+  }
+
   var reported = "";
   setInterval(function () {
+    tidySearch();
     var where = location.pathname + location.search;
     if (!missing()) { reported = ""; return; }           // fine again — a later failure here is worth reporting
     if (reported === where) return;                          // already told the panel about this one
@@ -34,8 +51,18 @@
     if (location.pathname.replace(/\/+$/, "") !== u.pathname.replace(/\/+$/, "")) return false;
     return !u.search || u.search === location.search;
   }
+  // Instagram's bottom bar: its search tab is the Explore link, labelled Search on the item or its glyph.
+  function searchTab(el) {
+    var lab = (el.getAttribute("aria-label") || "").trim();
+    if (!lab) { var g = el.querySelector("svg[aria-label]"); lab = g ? (g.getAttribute("aria-label") || "").trim() : ""; }
+    if (/^search$/i.test(lab)) return true;
+    var href = (el.getAttribute("href") || "").replace(/\/$/, "");
+    return href === "/explore";
+  }
   window.addEventListener("click", function (e) {
     if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;   // let the browser's own do its thing
+    var tab = e.target && e.target.closest ? e.target.closest('a[href], [role="link"], [role="button"]') : null;
+    if (tab && searchTab(tab)) { try { chrome.runtime.sendMessage({ igSearch: true }); } catch (err) { } }
     var a = e.target && e.target.closest ? e.target.closest("a[href]") : null;
     if (!a || a.hasAttribute("download")) return;
     var target = (a.getAttribute("target") || "").toLowerCase();

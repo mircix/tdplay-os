@@ -50,6 +50,8 @@ get *Add to Chrome* → Chrome's own confirmation → the card notices the insta
 - The ⌕ button opens a search row under the bar. Instagram's own search box doesn't open its results
   inside a frame this narrow, so this loads Instagram's real search page instead — Enter runs it, Esc
   closes the row. **@someone** goes straight to that profile, and so does a pasted instagram.com address.
+  Pressing **search in Instagram's own bottom bar** opens this row too, and Instagram's own search field is
+  taken off the Explore page — in a frame this narrow it can't open its results, so it only wastes taps.
 - Instagram's own links often lead nowhere in a frame: its app gets half way and stops, so a name in Reels
   does nothing, and a name over an open reel shuts the reel and leaves you where you were. `recover.js`
   watches clicks from inside the frame — on `window`, capturing, from `document_start`, so Instagram can't
