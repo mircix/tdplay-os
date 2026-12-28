@@ -28,6 +28,8 @@
     var app = apps[appId];
     if (!app) { TD.notify("Unknown app", appId); return null; }
     params = params || {};
+    // An artist whose website is their Instagram: the side panel shows it properly, Artist Websites can't.
+    if (appId === "browser" && params.url && TD.openInPanel(params.url)) return null;
     if (app.single !== false) {
       var existing = TD.wins().filter(function (w) { return w.app === app; })[0];
       if (existing) {

@@ -328,6 +328,28 @@ window.TD = window.TD || {};
 
   var noPanelOnce = false;
   TD.phoneWindowDirect = function (url, name) { noPanelOnce = true; return TD.phoneWindow(url, name); };
+  // the path inside instagram.com ("sabrinaclaudio/", "p/<id>/"), or null for any other address
+  TD.igPath = function (url) {
+    var m = /^https?:\/\/(?:www\.)?instagram\.com(?:\/(.*))?$/i.exec((url || "").trim());
+    return m ? (m[1] || "") : null;
+  };
+  // An Instagram address anywhere in the OS — an artist whose website is their Instagram, a link typed into
+  // Artist Websites — belongs in the side panel when it's installed. True means the panel took it; false
+  // leaves the caller to do exactly what it did before, which for these is a new tab.
+  TD.openInPanel = function (url) {
+    var path = TD.igPath(url);
+    if (path == null || !TD.sidePanel) return false;
+    return !!TD.openSidePanel(path);
+  };
+  // A click on an artist's own web link: inside TDPlay OS, in the Artist Websites window — except an
+  // Instagram address, which TD.open hands to the side panel. ⌘/ctrl/middle-click still gets a real tab,
+  // and so does a site that refuses to be framed, which Artist Websites sends out by itself.
+  TD.openSite = function (e, url, title) {
+    if (!url || e.metaKey || e.ctrlKey || e.shiftKey || e.button) return;
+    e.preventDefault();
+    TD.open("browser", { url: url, title: title || TD.domain(url) });
+  };
+
   // false → open the usual pop-up window; otherwise the panel took it (or the setup card did)
   function toSidePanel(url) {
     var m = /^https:\/\/(?:www\.)?instagram\.com\/(.*)$/.exec(url || "");
@@ -469,14 +491,15 @@ window.TD = window.TD || {};
   };
   TD.linkIcons = function (it, cls) {
     var out = [];
-    var L = function (href, c, ic, title) {
-      out.push(TD.h("a", { href: href, target: "_blank", rel: "noopener", "class": c, title: title, html: ic, onclick: function (e) { e.stopPropagation(); } }));
+    var L = function (href, c, ic, title, go) {
+      out.push(TD.h("a", { href: href, target: "_blank", rel: "noopener", "class": c, title: title, html: ic,
+        onclick: function (e) { e.stopPropagation(); if (go) go(e); } }));
     };
     if (it.yt) L("https://www.youtube.com/watch?v=" + it.yt, "l-youtube", TD.icons.youtube, "Watch on YouTube");
     else if (it.youtube) L(it.youtube, "l-youtube", TD.icons.youtube, "Watch on YouTube");
     if (it.apple) L(it.apple, "l-apple", TD.icons.appleG, "Apple Music");
     if (it.spotify) L(it.spotify, "l-spotify", TD.icons.spotifyG, "Spotify");
-    if (it.site) L(it.site, "l-site", TD.icons.site, "Artist website");
+    if (it.site) L(it.site, "l-site", TD.icons.site, "Artist website", function (e) { TD.openSite(e, it.site, it.artist); });
     return TD.h("div", { "class": cls || "links" }, out);
   };
 })(window.TD);

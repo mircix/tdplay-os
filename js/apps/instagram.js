@@ -103,7 +103,7 @@
               TD.h("span", { html: "<b>" + IG.fmtCount(P.followers_count) + "</b> followers" }),
               P.follows_count != null ? TD.h("span", { html: "<b>" + IG.fmtCount(P.follows_count) + "</b> following" }) : null]),
             P.biography ? TD.h("div", { "class": "ig-bio", text: P.biography }) : null,
-            P.website ? TD.h("a", { "class": "ig-site", href: P.website, target: "_blank", rel: "noopener", text: TD.domain(P.website) || P.website }) : null,
+            P.website ? TD.h("a", { "class": "ig-site", href: P.website, target: "_blank", rel: "noopener", text: TD.domain(P.website) || P.website, onclick: function (e) { TD.openSite(e, P.website, P.name || P.username); } }) : null,
             TD.h("div", { "class": "pill-row", style: "margin-top:10px" }, [
               TD.h("button", { "class": "btn sm", html: TD.icons.ext + " Open on Instagram", onclick: function () { TD.phoneWindow("https://www.instagram.com/" + h + "/", "ig-" + h); } }),
               A ? TD.h("button", { "class": "btn sm primary", html: TD.icons.play + " Play their songs", onclick: function () { TD.player.play(A.items, 0, { label: A.name }); } }) : null,

@@ -44,6 +44,10 @@
       url.addEventListener("focus", function () { url.select(); });
       function load(u, noHist, title) {
         clearTimeout(hintTimer);
+        if (TD.openInPanel(u)) {                    // Instagram, with the side panel there to show it
+          if (!hist.length) showStart();
+          return;
+        }
         if (C.frameable(u) === false) {
           // the site sends X-Frame-Options / CSP: it will never render in here, so don't pretend
           window.open(u, "_blank", "noopener");
