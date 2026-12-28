@@ -175,9 +175,17 @@ function fixBar(where) {
     fix.hidden = true;
   };
 }
-var watching = false;
+var watching = false, helper = document.getElementById("helper");
+helper.addEventListener("click", function () {
+  fixMsg.textContent = "Chrome isn\u2019t running this extension\u2019s helper inside the Instagram frame, so links Instagram "
+    + "swallows can\u2019t be rescued and its \u201cpage isn\u2019t available\u201d screen can\u2019t be reloaded for you. "
+    + "Type \u0040someone in \u2318 to reach a profile.";
+  fixBtns.hidden = true;
+  fix.hidden = false;
+  setTimeout(function () { fix.hidden = true; }, 12000);
+});
 chrome.runtime.onMessage.addListener(function (msg) {
-  if (msg && msg.igAlive) { watching = true; console.log("TDPlay panel: the Instagram frame is being watched (" + msg.igAlive + ")"); return; }
+  if (msg && msg.igAlive) { watching = true; helper.hidden = true; console.log("TDPlay panel: the Instagram frame is being watched (" + msg.igAlive + ")"); return; }
   if (!msg || typeof msg.igError !== "string") return;
   var where = msg.igError, now = Date.now();
   if (retried[where] && now - retried[where] < 60000) { fixBar(where); return; }
@@ -185,19 +193,14 @@ chrome.runtime.onMessage.addListener(function (msg) {
   openPath(where);
 });
 
-// If nothing inside the frame ever reports in, Chrome isn't running recover.js there and nothing can notice
-// Instagram's not-available screen for you. Say so once, quietly, rather than leaving you waiting for a
-// reload that will never come.
+// If nothing inside the frame ever reports in, Chrome isn't running recover.js there: nothing can notice
+// Instagram's not-available screen, and nothing can follow a link its app drops. There's no fixing that
+// from out here, so say which it is — an amber dot in the bar, and the whole story when you press it.
 f.addEventListener("load", function () {
   setTimeout(function () {
-    if (watching || fix.hidden === false || !/instagram\.com/.test(f.getAttribute("src") || "")) return;
-    console.log("TDPlay panel: no reply from inside the Instagram frame \u2014 automatic reloading is off here");
-    if (localStorage.getItem("tdos-watchless") === "1") return;
-    try { localStorage.setItem("tdos-watchless", "1"); } catch (e) { }
-    fixMsg.textContent = "If a page here says it isn't available, press \u27f3 \u2014 it usually loads on the second go.";
-    fixBtns.hidden = true;
-    fix.hidden = false;
-    setTimeout(function () { fix.hidden = true; }, 12000);
+    if (!/instagram\.com/.test(f.getAttribute("src") || "")) return;
+    helper.hidden = watching;
+    if (!watching) console.log("TDPlay panel: no reply from inside the Instagram frame \u2014 link rescue is off here");
   }, 6000);
 });
 

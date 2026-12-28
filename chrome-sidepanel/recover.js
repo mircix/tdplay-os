@@ -27,12 +27,14 @@
      gets half way: a tap on a name in Reels does nothing at all, and a tap on the name over an open reel
      shuts the reel and leaves you back where you were. The link itself is sound, so: watch every click, and
      unless the page is showing the link's own address a moment later, go there ourselves. Moving isn't
-     enough to count — closing the reel moves you too, just not where you asked to go. */
+     enough to count — closing the reel moves you too, just not where you asked to go.
+     On window, capturing, from document_start: Instagram's app can stop a click before it reaches the
+     document, and a listener added later than theirs would never hear it. */
   function arrived(u) {
     if (location.pathname.replace(/\/+$/, "") !== u.pathname.replace(/\/+$/, "")) return false;
     return !u.search || u.search === location.search;
   }
-  document.addEventListener("click", function (e) {
+  window.addEventListener("click", function (e) {
     if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;   // let the browser's own do its thing
     var a = e.target && e.target.closest ? e.target.closest("a[href]") : null;
     if (!a || a.hasAttribute("download")) return;

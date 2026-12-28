@@ -19,6 +19,8 @@
   #full { padding: 4px 6px; }
   #full svg { width: 15px; height: 15px; display: block; fill: none; stroke: currentColor;
     stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  #helper { padding: 1px 3px; color: #ffb02e; font-size: 11px; line-height: 1; }
+  #helper[hidden] { display: none; }
   #search { padding: 4px 6px; }
   #search svg { width: 15px; height: 15px; display: block; fill: none; stroke: currentColor;
     stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
@@ -56,6 +58,7 @@
     <span class="sp"></span>
     <button id="tdplay" title="TDPlay OS in the panel">TDPlay OS</button>
     <button id="full" title="Full screen" aria-label="Full screen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+    <button id="helper" hidden title="Instagram's page helper isn't running in here — link rescue is off">●</button>
     <button id="reload" title="Reload">⟳</button>
   </div>
   <div class="find" id="find" hidden>
