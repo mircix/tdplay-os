@@ -81,9 +81,18 @@ function showFind(on) {
   searchBtn.classList.toggle("on", !!on);
   if (on) { findInput.focus(); findInput.select(); }
 }
+// "@someone" goes straight to that profile, and so does a pasted instagram.com address — a way in that
+// doesn't depend on Instagram's own result list letting you click through.
+var HANDLE = /^@([A-Za-z0-9._]{1,30})\/?$/;
 function runFind() {
   var q = findInput.value.trim();
   if (!q) return;
+  var h = HANDLE.exec(q);
+  if (h) { openPath(h[1] + "/"); return; }
+  if (/^(https?:\/\/)?([a-z0-9-]+\.)?instagram\.com\//i.test(q)) {
+    var u; try { u = new URL(/^https?:/i.test(q) ? q : "https://" + q); } catch (e) { u = null; }
+    if (u) { openPath(u.pathname.replace(/^\//, "") + u.search); return; }
+  }
   openPath("explore/search/keyword/?q=" + encodeURIComponent(q));
 }
 searchBtn.addEventListener("click", function () { showFind(findRow.hidden); });
