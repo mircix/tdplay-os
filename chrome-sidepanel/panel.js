@@ -202,6 +202,13 @@ function goOS() {
 });
 document.getElementById("ig").addEventListener("click", function () { openPath(""); });
 document.getElementById("tdplay").addEventListener("click", goOS);
+// A frame's history is closed to us from out here, so the helper inside the page goes back on our behalf.
+// Instagram's own pages have no back of their own in this layout, and the reel viewer has none at all.
+document.getElementById("back").addEventListener("click", function () {
+  if (!cur) return;
+  var origin; try { origin = new URL(cur.url).origin; } catch (e) { return; }
+  try { cur.el.contentWindow.postMessage({ tdplayBack: true }, origin); } catch (e) { }
+});
 document.getElementById("reload").addEventListener("click", function () { if (cur) ready.then(function () { nav(cur, cur.url); }); });
 // live is where the frame has browsed to since we pointed it somewhere; recover.js reports it, because
 // nothing out here can read a cross-origin frame's address.

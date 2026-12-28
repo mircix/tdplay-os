@@ -105,6 +105,12 @@ get *Add to Chrome* → Chrome's own confirmation → the card notices the insta
   panel (an Instagram one lands on the Instagram tab), and consent banners are hidden by name: a site's
   "remember my choice" is its own cookie, which Chrome won't hand back to a frame belonging to another
   site, so the banner returns however often it is answered. Nothing is accepted on anyone's behalf.
+- **Back** (1.17.0), first in the bar, works on any page — the reel viewer has no back of its own and
+  Instagram's pages have none in this layout. A frame's history is closed to the panel, so the panel
+  posts `{tdplayBack:true}` to the page and the helper inside walks it: `navigation.canGoBack` first,
+  because that is about the frame alone, where `history.back()` would reach past it and step the panel
+  itself back when the frame has nowhere to go. It is the browser's own back, so the previous page comes
+  back as it was rather than being loaded again, as far as the site allows.
 - **Instagram stays phone-shaped** (1.16.0). Instagram decides what to draw from how wide it is: under
   ~736px it lays out as a phone with the bottom bar, above that it becomes the desktop site. Chrome has
   no way to fix a panel's width — that is the person's to drag — so the frame's *layout* width is fixed

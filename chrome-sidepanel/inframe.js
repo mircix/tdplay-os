@@ -41,6 +41,21 @@
     });
   }, 800);
 
+  // The panel's Back button: only the page itself can walk its own history. navigation.canGoBack is about
+  // this frame alone — history.back() would reach past it and step the panel itself back when the frame
+  // has nowhere to go, so ask that first and do nothing when the answer is no.
+  window.addEventListener("message", function (e) {
+    if (!e.data || e.data.tdplayBack !== true) return;
+    if (e.origin !== "chrome-extension://" + chrome.runtime.id) return;
+    try {
+      if (window.navigation && typeof navigation.canGoBack === "boolean") {
+        if (navigation.canGoBack) navigation.back();
+        return;
+      }
+    } catch (err) { }
+    history.back();
+  });
+
   // A link that wants a window of its own would leave the panel for a Chrome tab. Keep it here instead.
   window.addEventListener("click", function (e) {
     if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;    // the browser's own way out
