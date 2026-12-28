@@ -72,6 +72,10 @@ get *Add to Chrome* → Chrome's own confirmation → the card notices the insta
 - If Instagram's app lands on “Sorry, this page isn't available” for a page that is fine, `recover.js`
   notices from inside the frame and the panel loads that address properly. If the same page comes back
   wrong, a small bar offers **Try again** and **Open in a tab** rather than reloading forever.
+- **Tabs** (1.14.0). Chrome gives a side panel none, so the panel keeps its own: a frame per thing it is
+  holding open, all alive, one on show — coming back to Instagram finds it where you left it instead of
+  loading it again. The strip hides itself while there is only one. Five at most; past that the one you
+  looked at longest ago makes way. Closing the last one leaves a fresh Instagram tab.
 - **Websites in the panel** (1.13.0). A site that refuses to be framed can't go in the OS's own browser
   window, so TDPlay OS hands it to the panel instead: `{site: url}` through `bridge.js`, and the panel
   points its frame there, drops every bar button out of its "on" state and shows a ↗ for opening that site

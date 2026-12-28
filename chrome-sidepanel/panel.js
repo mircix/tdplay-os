@@ -1,4 +1,3 @@
-var f = document.getElementById("f");
 var IG = "https://www.instagram.com/", OS = "https://mircix.github.io/tdplay-os/?embed=1";
 
 // Instagram refuses to be framed (X-Frame-Options / CSP frame-ancestors). Lift that only for frames that
@@ -40,54 +39,137 @@ function rule(r, what) {
 // separately, so one being refused can't take the other down with it
 var ready = Promise.all([rule(FRAMEABLE, "framing"), rule(ASNAV, "navigation")]);
 
-// Asking for the page the frame is already pointed at has to land you back on it even when you've browsed
+var frames = document.getElementById("frames"), strip = document.getElementById("tabs");
+var fix = document.getElementById("fix"), fixMsg = document.getElementById("fix-msg"), fixBtns = document.getElementById("fix-btns");
+var out = document.getElementById("out"), helper = document.getElementById("helper");
+
+/* ------------------------------------------------------------------------------------------------------
+   Tabs. Chrome gives a side panel none, so the panel keeps its own: a frame per thing it is holding open,
+   all of them alive, only one on show. Switching back to Instagram finds it where you left it rather than
+   loading it again. The strip stays out of the way until there is a second one. */
+var MAX = 5;
+var tabs = [], cur = null, seq = 0;
+
+var GLOBE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">'
+  + '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a15 15 0 0 1 0 18M12 3a15 15 0 0 0 0 18"/></svg>';
+
+function host(url) { try { return new URL(url).hostname.replace(/^www\./, ""); } catch (e) { return url; } }
+
+// Asking for the page a frame is already pointed at has to land you back on it even when you've browsed
 // deeper inside the panel (a profile, a reel, a search). Navigating the frame itself does that without
 // piling up history — a cross-origin frame can still be sent somewhere, it just can't be read.
-function nav(url) {
-  if (f.getAttribute("src") === url) {
-    try { f.contentWindow.location.replace(url); return; } catch (e) { }
-    f.removeAttribute("src");                                   // last resort: let the assignment below load it fresh
+function nav(t, url) {
+  t.url = url;
+  if (t.el.getAttribute("src") === url) {
+    try { t.el.contentWindow.location.replace(url); return; } catch (e) { }
+    t.el.removeAttribute("src");                                 // last resort: let the assignment below load it fresh
   }
-  f.src = url;
+  t.el.src = url;
 }
 
-var fix = document.getElementById("fix"), fixMsg = document.getElementById("fix-msg"), fixBtns = document.getElementById("fix-btns");
+function make(kind, url, label) {
+  var t = { id: ++seq, kind: kind, url: url, label: label, used: Date.now() };
+  t.el = document.createElement("iframe");
+  t.el.setAttribute("allow", "autoplay; encrypted-media; clipboard-write; picture-in-picture; fullscreen");
+  t.el.hidden = true;
+  t.el.addEventListener("load", function () { watch(t); });
+  frames.appendChild(t.el);
 
-var out = document.getElementById("out"), site = "";
+  t.chip = document.createElement("button");
+  t.chip.className = "tab";
+  t.chip.title = label;
+  t.chip.innerHTML = (kind === "ig" ? document.getElementById("ig").innerHTML : kind === "site" ? GLOBE : "")
+    + '<span class="nm"></span>';
+  t.chip.querySelector(".nm").textContent = label;
+  t.chip.addEventListener("click", function () { select(t); });
+  var x = document.createElement("span");
+  x.className = "x"; x.textContent = "\u00d7"; x.title = "Close";
+  x.addEventListener("click", function (e) { e.stopPropagation(); shut(t); });
+  t.chip.appendChild(x);
+  strip.appendChild(t.chip);
 
-// A website that refuses to be framed can't go in the OS's own browser window, so TDPlay OS sends it
-// here instead. The rule that lets it render lives in sw.js, with the permission it depends on.
-function goSite(url) {
-  var u; try { u = new URL(url); } catch (e) { return; }
-  if (u.protocol !== "https:" && u.protocol !== "http:") return;
-  site = u.href;
+  tabs.push(t);
+  if (url) ready.then(function () { nav(t, url); });
+  trim();
+  return t;
+}
+
+// Never more than a handful of live frames: the one least recently looked at makes way.
+function trim() {
+  while (tabs.length > MAX) {
+    var old = tabs.filter(function (t) { return t !== cur; })
+      .sort(function (a, b) { return a.used - b.used; })[0];
+    if (!old) return;
+    shut(old, true);
+  }
+}
+
+function shut(t, quiet) {
+  var i = tabs.indexOf(t);
+  if (i < 0) return;
+  tabs.splice(i, 1);
+  t.el.remove(); t.chip.remove();
+  if (cur === t) { cur = null; select(tabs[Math.min(i, tabs.length - 1)] || null); }
+  else paint();
+  if (!tabs.length && !quiet) select(igTab());
+}
+
+function select(t) {
+  if (!t) { paint(); return; }
+  cur = t; t.used = Date.now();
+  tabs.forEach(function (o) { o.el.hidden = o !== t; o.chip.classList.toggle("on", o === t); });
   fix.hidden = true;
-  ready.then(function () { nav(u.href); });
-  [].forEach.call(document.querySelectorAll(".bar button[data-go]"), function (b) { b.classList.remove("on"); });
-  document.getElementById("tdplay").classList.remove("on");
-  out.hidden = false;
-  out.title = "Open " + u.hostname + " in a tab";
+  paint();
 }
-out.addEventListener("click", function () { try { chrome.tabs.create({ url: site }); } catch (e) { } });
 
-function go(url, btn) {
-  site = ""; out.hidden = true;
-  fix.hidden = true;
-  ready.then(function () { nav(url); });
-  [].forEach.call(document.querySelectorAll(".bar button[data-go]"), function (b) { b.classList.toggle("on", b === btn); });
-  document.getElementById("tdplay").classList.toggle("on", url === OS);
+function paint() {
+  strip.hidden = tabs.length < 2;
+  var ig = cur && cur.kind === "ig" ? cur.url : null;
+  [].forEach.call(document.querySelectorAll(".bar button[data-go]"), function (b) {
+    b.classList.toggle("on", ig === IG + b.dataset.go);
+  });
+  document.getElementById("tdplay").classList.toggle("on", !!cur && cur.kind === "os");
+  out.hidden = !cur || cur.kind !== "site";
+  if (cur && cur.kind === "site") out.title = "Open " + host(cur.url) + " in a tab";
+  helper.hidden = helper.hidden || !cur || cur.kind !== "ig";
 }
+
+function igTab() {
+  return tabs.filter(function (t) { return t.kind === "ig"; })[0] || make("ig", IG, "Instagram");
+}
+
 // an Instagram path ("", "reels/", "mitch_tdp/", "p/<id>/") — never anywhere but instagram.com
 function openPath(path) {
   var u; try { u = new URL(path || "", IG); } catch (e) { return; }
   if (u.origin !== new URL(IG).origin) return;
-  var btn = [].filter.call(document.querySelectorAll(".bar button[data-go]"), function (b) { return IG + b.dataset.go === u.href; })[0] || null;
-  go(u.href, btn);
+  var t = igTab();
+  select(t);
+  ready.then(function () { nav(t, u.href); paint(); });
 }
+
+// A website that refuses to be framed can't go in the OS's own browser window, so TDPlay OS sends it here.
+// It opens as a tab of its own rather than taking the place of whatever you were reading.
+function goSite(url) {
+  var u; try { u = new URL(url); } catch (e) { return; }
+  if (u.protocol !== "https:" && u.protocol !== "http:") return;
+  var same = tabs.filter(function (t) { return t.kind === "site" && t.url === u.href; })[0];
+  if (same) { select(same); return; }
+  select(make("site", u.href, host(u.href)));
+}
+
+function goOS() {
+  var t = tabs.filter(function (o) { return o.kind === "os"; })[0];
+  if (t && cur === t) { select(igTab()); return; }               // pressing it again comes back
+  select(t || make("os", OS, "TDPlay OS"));
+}
+
 [].forEach.call(document.querySelectorAll("button[data-go]"), function (b) {
-  b.addEventListener("click", function () { go(IG + b.dataset.go, b); });
+  b.addEventListener("click", function () { openPath(b.dataset.go); });
 });
 document.getElementById("ig").addEventListener("click", function () { openPath(""); });
+document.getElementById("tdplay").addEventListener("click", goOS);
+document.getElementById("reload").addEventListener("click", function () { if (cur) ready.then(function () { nav(cur, cur.url); }); });
+out.addEventListener("click", function () { if (cur) try { chrome.tabs.create({ url: cur.url }); } catch (e) { } });
 
 // Instagram's own search box doesn't open its results inside a frame this narrow, so the panel has its
 // own: it loads Instagram's real search page, which renders here like any other page of theirs.
@@ -95,7 +177,6 @@ var findRow = document.getElementById("find"), findInput = document.getElementBy
 var searchBtn = document.getElementById("search");
 function showFind(on) {
   findRow.hidden = !on;
-  document.body.classList.toggle("finding", !!on);
   searchBtn.classList.toggle("on", !!on);
   if (on) { findInput.focus(); findInput.select(); }
 }
@@ -120,9 +201,8 @@ findInput.addEventListener("keydown", function (e) {
   else if (e.key === "Escape") { showFind(false); }
 });
 
-
 // Full screen. A side panel is browser furniture, so the Fullscreen API may refuse it outright; when it
-// does, Instagram goes full screen the other way — its own window, no tabs and no address bar.
+// does, whatever is showing goes full screen the other way — its own window, no tabs and no address bar.
 var fullBtn = document.getElementById("full");
 var OUT = '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>';      // arrows pointing out: go full screen
 var IN = '<path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/>';       // arrows pointing in: come back
@@ -132,9 +212,7 @@ function fullMark(on) {
   fullBtn.querySelector("svg").innerHTML = on ? IN : OUT;
 }
 function ownWindow() {
-  var url = f.getAttribute("src") || IG;
-  if (url.indexOf("tdplay-os") > -1) url = OS;                       // whichever the panel is showing
-  try { chrome.windows.create({ url: url, type: "popup", state: "fullscreen" }); } catch (e) { }
+  try { chrome.windows.create({ url: (cur && cur.url) || IG, type: "popup", state: "fullscreen" }); } catch (e) { }
 }
 fullBtn.addEventListener("click", function () {
   if (document.fullscreenElement) { document.exitFullscreen(); return; }
@@ -144,20 +222,14 @@ fullBtn.addEventListener("click", function () {
 });
 document.addEventListener("fullscreenchange", function () { fullMark(!!document.fullscreenElement); });
 
-document.getElementById("reload").addEventListener("click", function () { nav(f.getAttribute("src") || IG); });
-document.getElementById("tdplay").addEventListener("click", function () {
-  go((f.getAttribute("src") || "").indexOf("tdplay-os") > -1 ? IG : OS, null);
-});
-
 // Instagram clicked in TDPlay OS (sw.js stores the request): a fresh one on opening, or any while open
 var win = chrome.windows.getCurrent().then(function (w) { return w.id; }, function () { return null; });
 function forMe(g, wid) { return g && (g.windowId == null || wid == null || g.windowId === wid); }
-function onTDPlayOS() { return (f.getAttribute("src") || "").indexOf("tdplay-os") > -1; }
-
-// Opening the panel starts at Home — unless TDPlay OS just asked for somewhere in particular.
 function asked(g) {                                   // Instagram somewhere, or a whole website
   if (g && typeof g.site === "string") goSite(g.site); else openPath(g ? g.path : "");
 }
+
+// Opening the panel starts at Home — unless TDPlay OS just asked for somewhere in particular.
 function opened() {
   Promise.all([win, chrome.storage.session.get("go")]).then(function (r) {
     var g = r[1].go;
@@ -173,7 +245,7 @@ var hiddenAt = 0;
 document.addEventListener("visibilitychange", function () {
   if (document.visibilityState !== "visible") { hiddenAt = Date.now(); return; }
   var away = Date.now() - hiddenAt;
-  if (!hiddenAt || away < 300000 || onTDPlayOS()) return;      // 5 minutes
+  if (!hiddenAt || away < 300000 || !cur || cur.kind !== "ig") return;      // 5 minutes
   hiddenAt = 0;
   opened();
 });
@@ -196,7 +268,7 @@ function fixBar(where) {
     fix.hidden = true;
   };
 }
-var watching = false, helper = document.getElementById("helper");
+var watching = false;
 helper.addEventListener("click", function () {
   fixMsg.textContent = "Chrome isn\u2019t running this extension\u2019s helper inside the Instagram frame, so links Instagram "
     + "swallows can\u2019t be rescued and its \u201cpage isn\u2019t available\u201d screen can\u2019t be reloaded for you. "
@@ -218,15 +290,15 @@ chrome.runtime.onMessage.addListener(function (msg) {
 // If nothing inside the frame ever reports in, Chrome isn't running recover.js there: nothing can notice
 // Instagram's not-available screen, and nothing can follow a link its app drops. There's no fixing that
 // from out here, so say which it is — an amber dot in the bar, and the whole story when you press it.
-f.addEventListener("load", function () {
+function watch(t) {
+  if (t.kind !== "ig") return;
   setTimeout(function () {
-    if (!/instagram\.com/.test(f.getAttribute("src") || "")) return;
-    helper.hidden = watching;
+    helper.hidden = watching || !cur || cur.kind !== "ig";
     if (!watching) console.log("TDPlay panel: no reply from inside the Instagram frame \u2014 link rescue is off here");
   }, 6000);
-});
+}
 
-// TDPlay OS running inside this panel (the TDPlay OS button) asking to switch back to Instagram.
+// TDPlay OS running inside this panel (the TDPlay OS button) asking for Instagram, or for a website.
 window.addEventListener("message", function (e) {
   if (!e.data) return;
   if (!/^https:\/\/mircix\.github\.io$|^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(e.origin)) return;
