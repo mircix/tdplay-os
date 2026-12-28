@@ -72,6 +72,11 @@ get *Add to Chrome* → Chrome's own confirmation → the card notices the insta
 - If Instagram's app lands on “Sorry, this page isn't available” for a page that is fine, `recover.js`
   notices from inside the frame and the panel loads that address properly. If the same page comes back
   wrong, a small bar offers **Try again** and **Open in a tab** rather than reloading forever.
+- **Comments** (1.15.1). Like and repost happen where they are, so they work; comments ask the app for a
+  layer over the page, which never arrives in a frame. The press now goes to `/p/<id>/comments/`, the page
+  Instagram keeps for the same thing. Only on a post's own page, where the address supplies the id.
+- **↗ works for Instagram too** (1.15.1). `recover.js` reports the frame's address as it browses (nothing
+  out here can read a cross-origin frame), so the arrow hands the page you are actually on to a real tab.
 - **A reel opens as its own page** (1.15.0). Tapping one in a grid used to open Instagram's sheet over the
   page, whose header is the one link its app won't follow in a frame. `recover.js` stops that press before
   Instagram sees it and goes to the reel's own page instead. Only `/p/<id>/` and `/reel/<id>/` links;

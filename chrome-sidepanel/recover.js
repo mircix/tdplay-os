@@ -29,10 +29,12 @@
     box.style.display = "none";
   }
 
-  var reported = "";
+  var reported = "", said = "";
   setInterval(function () {
     tidySearch();
     var where = location.pathname + location.search;
+    // the panel can't read this frame, so tell it where we are: that is what its ↗ hands to a real tab
+    if (where !== said) { said = where; try { chrome.runtime.sendMessage({ igWhere: where }); } catch (e) { } }
     if (!missing()) { reported = ""; return; }           // fine again — a later failure here is worth reporting
     if (reported === where) return;                          // already told the panel about this one
     reported = where;
@@ -105,19 +107,35 @@
      before Instagram's app sees it; the move to the page happens on release, so a drag still costs nothing. */
   var POST = /^\/(?:[A-Za-z0-9._]+\/)?(?:p|reel)\/[^/]+\/?$/;
 
+  // Like and repost happen where they are, so they work. Comments ask the app for a layer over the page,
+  // and that layer never arrives in here — the press does nothing at all. Instagram keeps the same thing
+  // at /p/<id>/comments/, a page of its own, so that is where the button goes.
+  function commentsPage(e) {
+    if (!POST.test(location.pathname)) return null;                 // only on a post's own page
+    if (!e.target || !e.target.closest) return null;
+    // the press lands on the glyph, or on the button around it — look both ways
+    var el = e.target.closest('[aria-label="Comment" i]');
+    if (!el) {
+      var btn = e.target.closest('[role="button"], button');
+      el = btn && btn.querySelector('[aria-label="Comment" i]');
+    }
+    if (!el) return null;
+    return location.origin + location.pathname.replace(/\/?$/, "/") + "comments/";
+  }
+
   var press = null;
   window.addEventListener("pointerdown", function (e) {
     if (!plain(e)) { press = null; return; }
-    var u = linkAt(e);
-    press = { u: u, x: e.clientX, y: e.clientY, t: Date.now(), page: !!(u && POST.test(u.pathname)) };
-    if (press.page) { e.preventDefault(); e.stopImmediatePropagation(); }
+    var u = linkAt(e), jump = u && POST.test(u.pathname) ? u.href : commentsPage(e);
+    press = { u: u, jump: jump, x: e.clientX, y: e.clientY, t: Date.now() };
+    if (jump) { e.preventDefault(); e.stopImmediatePropagation(); }   // before Instagram's app can answer
   }, true);
   window.addEventListener("pointerup", function (e) {
     var p = press; press = null;
-    if (!p || !p.u) return;
+    if (!p || (!p.u && !p.jump)) return;
     if (Math.abs(e.clientX - p.x) > 10 || Math.abs(e.clientY - p.y) > 10) return;   // a drag, not a tap
     if (Date.now() - p.t > 1200) return;                                            // a long press
-    if (p.page) { e.preventDefault(); e.stopImmediatePropagation(); location.assign(p.u.href); return; }
+    if (p.jump) { e.preventDefault(); e.stopImmediatePropagation(); location.assign(p.jump); return; }
     rescue(p.u);
   }, true);
   window.addEventListener("pointercancel", function () { press = null; }, true);

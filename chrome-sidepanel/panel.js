@@ -59,7 +59,7 @@ function host(url) { try { return new URL(url).hostname.replace(/^www\./, ""); }
 // deeper inside the panel (a profile, a reel, a search). Navigating the frame itself does that without
 // piling up history — a cross-origin frame can still be sent somewhere, it just can't be read.
 function nav(t, url) {
-  t.url = url;
+  t.url = url; t.live = url;
   if (t.el.getAttribute("src") === url) {
     try { t.el.contentWindow.location.replace(url); return; } catch (e) { }
     t.el.removeAttribute("src");                                 // last resort: let the assignment below load it fresh
@@ -129,8 +129,9 @@ function paint() {
     b.classList.toggle("on", ig === IG + b.dataset.go);
   });
   document.getElementById("tdplay").classList.toggle("on", !!cur && cur.kind === "os");
-  out.hidden = !cur || cur.kind !== "site";
+  out.hidden = !cur || cur.kind === "os";
   if (cur && cur.kind === "site") out.title = "Open " + host(cur.url) + " in a tab";
+  else if (cur) out.title = "Open this page in a tab";
   helper.hidden = helper.hidden || !cur || cur.kind !== "ig";
 }
 
@@ -169,7 +170,12 @@ function goOS() {
 document.getElementById("ig").addEventListener("click", function () { openPath(""); });
 document.getElementById("tdplay").addEventListener("click", goOS);
 document.getElementById("reload").addEventListener("click", function () { if (cur) ready.then(function () { nav(cur, cur.url); }); });
-out.addEventListener("click", function () { if (cur) try { chrome.tabs.create({ url: cur.url }); } catch (e) { } });
+// live is where the frame has browsed to since we pointed it somewhere; recover.js reports it, because
+// nothing out here can read a cross-origin frame's address.
+out.addEventListener("click", function () {
+  if (!cur) return;
+  try { chrome.tabs.create({ url: cur.live || cur.url }); } catch (e) { }
+});
 
 // Instagram's own search box doesn't open its results inside a frame this narrow, so the panel has its
 // own: it loads Instagram's real search page, which renders here like any other page of theirs.
@@ -279,6 +285,11 @@ helper.addEventListener("click", function () {
 });
 chrome.runtime.onMessage.addListener(function (msg) {
   if (msg && msg.igSearch) { showFind(true); return; }    // search pressed in Instagram's own bottom bar
+  if (msg && typeof msg.igWhere === "string") {           // where the Instagram frame has got to
+    var t = tabs.filter(function (k) { return k.kind === "ig"; })[0];
+    if (t) { try { t.live = new URL(msg.igWhere, IG).href; } catch (e) { } }
+    return;
+  }
   if (msg && msg.igAlive) { watching = true; helper.hidden = true; console.log("TDPlay panel: the Instagram frame is being watched (" + msg.igAlive + ")"); return; }
   if (!msg || typeof msg.igError !== "string") return;
   var where = msg.igError, now = Date.now();
