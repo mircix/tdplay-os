@@ -11,12 +11,15 @@
      unanswerable dialog over every page, the banner is kept out of sight. Nothing is accepted on your
      behalf: no choice is sent, so the site stays on its own defaults. */
 (function () {
-  var me = "chrome-extension://" + chrome.runtime.id, mine = false;
+  var me = "chrome-extension://" + chrome.runtime.id, panel = false, os = false;
   try {
     var a = location.ancestorOrigins || [];
-    for (var i = 0; i < a.length; i++) if (a[i] === me) mine = true;
+    for (var i = 0; i < a.length; i++) {
+      if (a[i] === me) panel = true;                                         // shown in the side panel
+      if (/^https:\/\/(www\.)?tdplay\.site$/.test(a[i]) || a[i] === "https://mircix.github.io") os = true;
+    }                                                                        // or in TDPlay OS's own browser
   } catch (e) { }
-  if (!mine) return;
+  if (!panel && !os) return;
   if (/(^|\.)instagram\.com$/.test(location.hostname)) return;              // recover.js has that one
   if (/(^|\.)mircix\.github\.io$/.test(location.hostname)) return;          // TDPlay OS speaks for itself
   if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) return;
@@ -47,8 +50,11 @@
     if (!target || target === "_self") return;                                   // ordinary browsing: let it be
     var u; try { u = new URL(el.getAttribute("href"), location.href); } catch (err) { return; }
     if (u.protocol !== "https:" && u.protocol !== "http:") return;               // mailto:, tel:, intents
-    e.preventDefault();
     var ig = /(^|\.)instagram\.com$/.test(u.hostname);
+    // In the panel every such link stays here. In TDPlay OS's own browser window the OS decides where
+    // things go, so only Instagram is taken — into the panel, where you are already signed in.
+    if (!panel && !ig) return;
+    e.preventDefault();
     try { chrome.runtime.sendMessage(ig ? { instagram: u.pathname.replace(/^\//, "") + u.search } : { site: u.href }); }
     catch (err) { }
   }, true);

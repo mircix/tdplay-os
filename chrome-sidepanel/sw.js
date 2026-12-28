@@ -94,6 +94,7 @@ function helperIn(ok) {
     id: "inframe",
     js: ["inframe.js"],
     matches: ["http://*/*", "https://*/*"],
+    excludeMatches: ["https://tdplay.site/*", "https://*.tdplay.site/*"],   // the manifest has those
     allFrames: true,
     runAt: "document_start"
   };

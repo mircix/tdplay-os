@@ -72,6 +72,10 @@ get *Add to Chrome* → Chrome's own confirmation → the card notices the insta
 - If Instagram's app lands on “Sorry, this page isn't available” for a page that is fine, `recover.js`
   notices from inside the frame and the panel loads that address properly. If the same page comes back
   wrong, a small bar offers **Try again** and **Open in a tab** rather than reloading forever.
+- **Instagram from a page inside the OS** (1.15.2). The artist pages TDPlay OS frames in its own browser
+  window carry social icons, and the Instagram one left for a Chrome tab. `inframe.js` now also runs in
+  frames whose ancestor is tdplay.site or the OS itself, and takes that one link into the side panel.
+  Only Instagram there — everything else is the OS's business, and is left exactly as it was.
 - **Comments** (1.15.1). Like and repost happen where they are, so they work; comments ask the app for a
   layer over the page, which never arrives in a frame. The press now goes to `/p/<id>/comments/`, the page
   Instagram keeps for the same thing. Only on a post's own page, where the address supplies the id.
