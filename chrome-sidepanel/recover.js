@@ -268,6 +268,17 @@
     } catch (err) { }
     history.back();
   });
+  window.addEventListener("message", function (e) {
+    if (!e.data || e.data.tdplayForward !== true) return;
+    if (e.origin !== "chrome-extension://" + chrome.runtime.id) return;
+    try {
+      if (window.navigation && typeof navigation.canGoForward === "boolean") {
+        if (navigation.canGoForward) navigation.forward();
+        return;
+      }
+    } catch (err) { }
+    history.forward();
+  });
 
   var press = null;
   window.addEventListener("pointerdown", function (e) {
@@ -285,12 +296,16 @@
     if (Date.now() - p.t > 1200) return;                                            // a long press
     if (p.comments) {
       e.preventDefault(); e.stopImmediatePropagation();
-      // a reel goes to the reel viewer; a photo has no such thing, so bring its sheet back instead
+      // A reel has a viewer of its own; a photo doesn't, and its comments only exist in the column
+      // Instagram draws once the page is wide enough. The panel can lay this one page out that wide
+      // and scale it down, so ask for that rather than going anywhere.
       var view = document.querySelector("video") && reelsView(location.pathname);
       if (view) {
         try { sessionStorage.setItem(OPEN, view.replace(/\/+$/, "")); } catch (e) { }
         location.assign(location.origin + view);
-      } else toSheet();
+      } else {
+        try { chrome.runtime.sendMessage({ igWide: location.pathname + location.search }); } catch (e) { }
+      }
       return;
     }
     if (p.jump) { e.preventDefault(); e.stopImmediatePropagation(); location.assign(p.jump); return; }

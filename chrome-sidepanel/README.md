@@ -105,7 +105,11 @@ get *Add to Chrome* → Chrome's own confirmation → the card notices the insta
   panel (an Instagram one lands on the Instagram tab), and consent banners are hidden by name: a site's
   "remember my choice" is its own cookie, which Chrome won't hand back to a frame belonging to another
   site, so the banner returns however often it is answered. Nothing is accepted on anyone's behalf.
-- **Back** (1.17.0), first in the bar, works on any page — the reel viewer has no back of its own and
+- **Comments on a photo** (1.18.0). A reel has its viewer; a photo has nothing of the kind, and its
+  comments exist only in the column Instagram draws from about 736px up. So the glyph asks the panel to
+  lay *that one page* out at 760 and scale it down to fit — the comments column appears, and the page
+  goes back to phone width as soon as the frame moves on.
+- **Back and Forward** (1.17.0 / 1.18.0), first in the bar, work on any page — the reel viewer has no back of its own and
   Instagram's pages have none in this layout. A frame's history is closed to the panel, so the panel
   posts `{tdplayBack:true}` to the page and the helper inside walks it: `navigation.canGoBack` first,
   because that is about the frame alone, where `history.back()` would reach past it and step the panel

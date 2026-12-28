@@ -74,7 +74,7 @@ function nav(t, url) {
    than cramping, drag it wide and it grows rather than turning into the desktop site. In between, which
    is where a panel normally sits, nothing is scaled at all. Only Instagram: a website or TDPlay OS in a
    tab gets the panel's real width, which is what they want. */
-var PHONE_MIN = 360, PHONE_MAX = 700;
+var PHONE_MIN = 360, PHONE_MAX = 700, WIDE = 760;
 function fit(t) {
   if (!t) return;
   var w = frames.clientWidth, h = frames.clientHeight;
@@ -83,7 +83,9 @@ function fit(t) {
     t.el.style.width = ""; t.el.style.height = ""; t.el.style.transform = "";
     return;
   }
-  var logical = Math.min(Math.max(w, PHONE_MIN), PHONE_MAX);
+  // A photo post keeps its comments in a column that Instagram only draws from about 736px up, so when
+  // the frame asks for it that one page is laid out wide and scaled down to fit instead.
+  var logical = t.wide ? WIDE : Math.min(Math.max(w, PHONE_MIN), PHONE_MAX);
   var scale = w / logical;
   t.el.style.width = logical + "px";
   t.el.style.height = (h / scale) + "px";
@@ -204,11 +206,14 @@ document.getElementById("ig").addEventListener("click", function () { openPath("
 document.getElementById("tdplay").addEventListener("click", goOS);
 // A frame's history is closed to us from out here, so the helper inside the page goes back on our behalf.
 // Instagram's own pages have no back of their own in this layout, and the reel viewer has none at all.
-document.getElementById("back").addEventListener("click", function () {
+function walk(which) {
   if (!cur) return;
   var origin; try { origin = new URL(cur.url).origin; } catch (e) { return; }
-  try { cur.el.contentWindow.postMessage({ tdplayBack: true }, origin); } catch (e) { }
-});
+  var msg = {}; msg[which] = true;
+  try { cur.el.contentWindow.postMessage(msg, origin); } catch (e) { }
+}
+document.getElementById("back").addEventListener("click", function () { walk("tdplayBack"); });
+document.getElementById("fwd").addEventListener("click", function () { walk("tdplayForward"); });
 document.getElementById("reload").addEventListener("click", function () { if (cur) ready.then(function () { nav(cur, cur.url); }); });
 // live is where the frame has browsed to since we pointed it somewhere; recover.js reports it, because
 // nothing out here can read a cross-origin frame's address.
@@ -327,7 +332,15 @@ chrome.runtime.onMessage.addListener(function (msg) {
   if (msg && msg.igSearch) { showFind(true); return; }    // search pressed in Instagram's own bottom bar
   if (msg && typeof msg.igWhere === "string") {           // where the Instagram frame has got to
     var t = tabs.filter(function (k) { return k.kind === "ig"; })[0];
-    if (t) { try { t.live = new URL(msg.igWhere, IG).href; } catch (e) { } }
+    if (t) {
+      try { t.live = new URL(msg.igWhere, IG).href; } catch (e) { }
+      if (t.wide && t.wide !== msg.igWhere) { t.wide = null; fit(t); }    // left that post: phone again
+    }
+    return;
+  }
+  if (msg && typeof msg.igWide === "string") {            // a photo post wants its comments column
+    var p = tabs.filter(function (k) { return k.kind === "ig"; })[0];
+    if (p) { p.wide = msg.igWide; fit(p); }
     return;
   }
   if (msg && msg.igAlive) { watching = true; helper.hidden = true; console.log("TDPlay panel: the Instagram frame is being watched (" + msg.igAlive + ")"); return; }

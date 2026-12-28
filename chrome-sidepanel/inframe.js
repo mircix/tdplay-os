@@ -55,6 +55,17 @@
     } catch (err) { }
     history.back();
   });
+  window.addEventListener("message", function (e) {
+    if (!e.data || e.data.tdplayForward !== true) return;
+    if (e.origin !== "chrome-extension://" + chrome.runtime.id) return;
+    try {
+      if (window.navigation && typeof navigation.canGoForward === "boolean") {
+        if (navigation.canGoForward) navigation.forward();
+        return;
+      }
+    } catch (err) { }
+    history.forward();
+  });
 
   // A link that wants a window of its own would leave the panel for a Chrome tab. Keep it here instead.
   window.addEventListener("click", function (e) {
