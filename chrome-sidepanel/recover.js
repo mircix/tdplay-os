@@ -4,6 +4,9 @@
   if (window.top === window.self) return;                    // an ordinary tab — nothing to do with us
   if (location.pathname.indexOf("/embed") > -1) return;      // Instagram's own post embeds
 
+  // a post's own page: /p/<id>/, /reel/<id>/, or either of those under a profile
+  var POST = /^\/(?:[A-Za-z0-9._]+\/)?(?:p|reel)\/[^/]+\/?$/;
+
   function missing() {
     if (/page not found/i.test(document.title)) return true;
     var el = document.querySelector("main") || document.body;
@@ -39,7 +42,7 @@
   function rememberMute(on) { try { on ? sessionStorage.setItem(MUTED, "1") : sessionStorage.removeItem(MUTED); } catch (e) { } }
   var touched = 0, setting = false;
   function sound() {
-    if (!touched || youMuted()) return;
+    if (youMuted()) return;
     var vs = document.querySelectorAll("video");
     for (var i = 0; i < vs.length; i++) {
       var v = vs[i];
@@ -55,11 +58,18 @@
       setting = true;
       try { v.muted = false; if (!v.volume) v.volume = 1; } catch (e) { }
       setting = false;
-      if (playing && v.paused) { try { var p = v.play(); if (p && p.catch) p.catch(function () { }); } catch (e) { } }
+      // Chrome answers a refusal by pausing. Put the video back as it was and try again next time round.
+      if (playing) (function (vid) {
+        setTimeout(function () {
+          if (!vid.paused) return;
+          setting = true; try { vid.muted = true; } catch (e) { } setting = false;
+          try { var p = vid.play(); if (p && p.catch) p.catch(function () { }); } catch (e) { }
+        }, 150);
+      })(v);
     }
   }
 
-  var reported = "", said = "";
+    var reported = "", said = "";
   setInterval(function () {
     tidySearch();
     sound();
@@ -136,8 +146,6 @@
      and the name across the top — has no such trouble: the header is the page's, not a layer over it. So a
      tap on a post or a reel goes straight to that page, and the sheet never opens. Stopped at the press,
      before Instagram's app sees it; the move to the page happens on release, so a drag still costs nothing. */
-  var POST = /^\/(?:[A-Za-z0-9._]+\/)?(?:p|reel)\/[^/]+\/?$/;
-
   // Like and repost happen where they are, so they work. The comment glyph asks the app for a layer over
   // the page, and that layer never arrives in a frame. /p/<id>/comments/ is no use either: Instagram
   // sends it straight back to the post, which only looks like a reload. What the page does have is its
@@ -149,21 +157,59 @@
     var btn = e.target.closest('[role="button"], button');          // or on the button around it
     return !!(btn && btn.querySelector('[aria-label="Comment" i]'));
   }
-  var COUNT = /^view (all )?[\d,.]* ?comments?$|^[\d,.]+ comments?$|^view comments?$/i;
+  /* The two faces of a post, and each is good at something the other isn't. Opened over the feed or a
+     grid, Instagram's app keeps the comments working but won't follow the name in its header. Loaded as
+     its own page, the name works and the comments do nothing. So: a tap on a post goes to the page (see
+     POST above), and the comment glyph there brings the sheet back — step back to the list behind it and
+     press the post again from there, which is the one way its app opens the sheet. */
+  var WANT = "tdplay-ig-sheet";
   var ours = false;                                  // the click just below is this script's, not yours
-  function openComments() {
-    var all = document.querySelectorAll('a[role="link"], div[role="button"], button, span');
-    for (var i = 0; i < all.length; i++) {
-      var t = (all[i].textContent || "").trim();
-      if (t.length < 40 && COUNT.test(t)) {
+  function toSheet() {
+    try { sessionStorage.setItem(WANT, location.pathname.replace(/\/+$/, "")); } catch (e) { return false; }
+    history.back();
+    return true;
+  }
+  // back on the list: find that post and press it, which is what puts the sheet over the page
+  function sheetWanted() {
+    var want;
+    try { want = sessionStorage.getItem(WANT); } catch (e) { return; }
+    if (!want) return;
+    var tries = 0;
+    function look() {
+      var links = document.querySelectorAll('a[href*="/p/"], a[href*="/reel/"]');
+      for (var i = 0; i < links.length; i++) {
+        var h = links[i].getAttribute("href") || "";
+        var u; try { u = new URL(h, location.href); } catch (e) { continue; }
+        if (u.pathname.replace(/\/+$/, "") !== want) continue;
+        try { sessionStorage.removeItem(WANT); } catch (e) { }
         ours = true;
-        try { all[i].click(); } finally { setTimeout(function () { ours = false; }, 0); }
-        return true;
+        try { links[i].click(); } finally { setTimeout(function () { ours = false; }, 0); }
+        return;
       }
+      if (++tries < 12) return setTimeout(look, 300);             // the list is still coming back
+      try { sessionStorage.removeItem(WANT); } catch (e) { }      // not there: stay where we are
     }
-    var box = document.querySelector('textarea, [contenteditable="true"]');
-    if (box) { box.focus(); return true; }
-    return false;
+    // Pressed too early, the link is still a plain link and simply walks back to the page we came from.
+    // Let the list finish arriving and wire itself up first.
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", function () { setTimeout(look, 400); });
+    else setTimeout(look, 400);
+  }
+  sheetWanted();
+
+  // In the feed a tap on a post opens the same kind of sheet a grid does, with the same dead header. The
+  // article carries its own link to the post, so go to that page instead. Only a press on the post
+  // itself: anything that is already a link or a button keeps doing its own job.
+  function feedPost(e) {
+    if (POST.test(location.pathname)) return null;                 // already on one
+    if (!e.target || !e.target.closest) return null;
+    if (e.target.closest('a[href], button, [role="button"], input, textarea')) return null;
+    if (e.target.closest('[role="dialog"]')) return null;          // inside the sheet: its own business
+    var art = e.target.closest("article");
+    if (!art) return null;
+    var a = art.querySelector('a[href*="/p/"], a[href*="/reel/"]');
+    if (!a) return null;
+    var u; try { u = new URL(a.getAttribute("href"), location.href); } catch (err) { return null; }
+    return POST.test(u.pathname) ? u.href : null;
   }
 
   var press = null;
@@ -171,7 +217,7 @@
     touched = Date.now();                                        // Chrome will allow sound from now on
     if (!plain(e)) { press = null; return; }
     var u = linkAt(e);
-    press = { u: u, jump: u && POST.test(u.pathname) ? u.href : null, comments: isCommentGlyph(e),
+    press = { u: u, jump: (u && POST.test(u.pathname) ? u.href : null) || feedPost(e), comments: isCommentGlyph(e),
               x: e.clientX, y: e.clientY, t: Date.now() };
     if (press.jump || press.comments) { e.preventDefault(); e.stopImmediatePropagation(); }
   }, true);
@@ -180,7 +226,7 @@
     if (!p || (!p.u && !p.jump && !p.comments)) return;
     if (Math.abs(e.clientX - p.x) > 10 || Math.abs(e.clientY - p.y) > 10) return;   // a drag, not a tap
     if (Date.now() - p.t > 1200) return;                                            // a long press
-    if (p.comments) { e.preventDefault(); e.stopImmediatePropagation(); openComments(); return; }
+    if (p.comments) { e.preventDefault(); e.stopImmediatePropagation(); toSheet(); return; }
     if (p.jump) { e.preventDefault(); e.stopImmediatePropagation(); location.assign(p.jump); return; }
     rescue(p.u);
   }, true);
