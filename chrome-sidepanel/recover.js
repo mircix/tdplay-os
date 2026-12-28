@@ -162,6 +162,12 @@
      its own page, the name works and the comments do nothing. So: a tap on a post goes to the page (see
      POST above), and the comment glyph there brings the sheet back — step back to the list behind it and
      press the post again from there, which is the one way its app opens the sheet. */
+  // A reel has a third face, and it is the good one for this: /reels/<id>/ is Instagram's reel viewer,
+  // with the comments down the side where they work. That is where the comment glyph goes.
+  function reelsView(path) {
+    var m = /\/(?:p|reel)\/([^/]+)\/?$/.exec(path || "");
+    return m ? "/reels/" + m[1] + "/" : null;
+  }
   var WANT = "tdplay-ig-sheet";
   var ours = false;                                  // the click just below is this script's, not yours
   function toSheet() {
@@ -195,6 +201,29 @@
     else setTimeout(look, 400);
   }
   sheetWanted();
+
+  // Landing in the reel viewer, open its comments at once: that is what the glyph was pressed for.
+  var OPEN = "tdplay-ig-comments";
+  function openCommentsHere() {
+    var want;
+    try { want = sessionStorage.getItem(OPEN); } catch (e) { return; }
+    if (!want || location.pathname.replace(/\/+$/, "") !== want) return;
+    var tries = 0;
+    function look() {
+      var g = document.querySelector('[aria-label="Comment" i]');
+      if (g) {
+        try { sessionStorage.removeItem(OPEN); } catch (e) { }
+        ours = true;
+        try { (g.closest('[role="button"], button') || g).click(); } finally { setTimeout(function () { ours = false; }, 0); }
+        return;
+      }
+      if (++tries < 15) return setTimeout(look, 300);            // the viewer is still arriving
+      try { sessionStorage.removeItem(OPEN); } catch (e) { }
+    }
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", function () { setTimeout(look, 400); });
+    else setTimeout(look, 400);
+  }
+  openCommentsHere();
 
   // In the feed a tap on a post opens the same kind of sheet a grid does, with the same dead header. The
   // article carries its own link to the post, so go to that page instead. Only a press on the post
@@ -239,7 +268,16 @@
     if (!p || (!p.u && !p.jump && !p.comments)) return;
     if (Math.abs(e.clientX - p.x) > 10 || Math.abs(e.clientY - p.y) > 10) return;   // a drag, not a tap
     if (Date.now() - p.t > 1200) return;                                            // a long press
-    if (p.comments) { e.preventDefault(); e.stopImmediatePropagation(); toSheet(); return; }
+    if (p.comments) {
+      e.preventDefault(); e.stopImmediatePropagation();
+      // a reel goes to the reel viewer; a photo has no such thing, so bring its sheet back instead
+      var view = document.querySelector("video") && reelsView(location.pathname);
+      if (view) {
+        try { sessionStorage.setItem(OPEN, view.replace(/\/+$/, "")); } catch (e) { }
+        location.assign(location.origin + view);
+      } else toSheet();
+      return;
+    }
     if (p.jump) { e.preventDefault(); e.stopImmediatePropagation(); location.assign(p.jump); return; }
     rescue(p.u);
   }, true);

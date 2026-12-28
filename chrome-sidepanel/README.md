@@ -76,7 +76,11 @@ get *Add to Chrome* → Chrome's own confirmation → the card notices the insta
   window carry social icons, and the Instagram one left for a Chrome tab. `inframe.js` now also runs in
   frames whose ancestor is tdplay.site or the OS itself, and takes that one link into the side panel.
   Only Instagram there — everything else is the OS's business, and is left exactly as it was.
-- **Comments** (1.15.4). A post has two faces and each is good at what the other isn't: opened as a sheet
+- **Comments** (1.15.6). The comment glyph on a post page goes to `/reels/<id>/` — Instagram's reel
+  viewer, where the comments work — and presses its comment button on arrival, so the panel is already
+  open when the page lands. A post with no video has no reel viewer, so that one still falls back to the
+  sheet below.
+- **Comments, the fallback** (1.15.4). A post has two faces and each is good at what the other isn't: opened as a sheet
   over the feed or a grid its comments work but its header won't follow, and loaded as its own page the
   header works and the comments do nothing. So a tap on a post goes to the page, and the comment glyph
   there brings the sheet back — `history.back()` to the list, then press that post again from there,
