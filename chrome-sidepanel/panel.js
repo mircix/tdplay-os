@@ -67,6 +67,37 @@ function nav(t, url) {
   t.el.src = url;
 }
 
+/* Instagram decides what to draw from how wide it is: below about 736px it lays out as a phone, with the
+   bottom bar; above that it becomes the desktop site. Chrome gives no way to fix a side panel's width —
+   that is the person's to drag — so fix the layout instead. The frame is given a width inside the phone
+   range whatever the panel is, and scaled to fill it: drag the panel narrow and it shrinks to fit rather
+   than cramping, drag it wide and it grows rather than turning into the desktop site. In between, which
+   is where a panel normally sits, nothing is scaled at all. Only Instagram: a website or TDPlay OS in a
+   tab gets the panel's real width, which is what they want. */
+var PHONE_MIN = 360, PHONE_MAX = 700;
+function fit(t) {
+  if (!t) return;
+  var w = frames.clientWidth, h = frames.clientHeight;
+  if (!w || !h) return;
+  if (t.kind !== "ig") {                                         // leave these at the panel's own size
+    t.el.style.width = ""; t.el.style.height = ""; t.el.style.transform = "";
+    return;
+  }
+  var logical = Math.min(Math.max(w, PHONE_MIN), PHONE_MAX);
+  var scale = w / logical;
+  t.el.style.width = logical + "px";
+  t.el.style.height = (h / scale) + "px";
+  t.el.style.transform = scale === 1 ? "" : "scale(" + scale + ")";
+}
+var settle = 0;
+function fitAll() {
+  tabs.forEach(fit);
+  clearTimeout(settle);                                          // and once more once the drag is over,
+  settle = setTimeout(function () { tabs.forEach(fit); }, 150);  // in case we measured mid-resize
+}
+if (window.ResizeObserver) new ResizeObserver(fitAll).observe(frames);
+else window.addEventListener("resize", fitAll);
+
 function make(kind, url, label) {
   var t = { id: ++seq, kind: kind, url: url, label: label, used: Date.now() };
   t.el = document.createElement("iframe");
@@ -89,6 +120,7 @@ function make(kind, url, label) {
   strip.appendChild(t.chip);
 
   tabs.push(t);
+  fit(t);
   if (url) ready.then(function () { nav(t, url); });
   trim();
   return t;
@@ -117,6 +149,7 @@ function shut(t, quiet) {
 function select(t) {
   if (!t) { paint(); return; }
   cur = t; t.used = Date.now();
+  fit(t);
   tabs.forEach(function (o) { o.el.hidden = o !== t; o.chip.classList.toggle("on", o === t); });
   fix.hidden = true;
   paint();

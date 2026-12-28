@@ -105,6 +105,12 @@ get *Add to Chrome* → Chrome's own confirmation → the card notices the insta
   panel (an Instagram one lands on the Instagram tab), and consent banners are hidden by name: a site's
   "remember my choice" is its own cookie, which Chrome won't hand back to a frame belonging to another
   site, so the banner returns however often it is answered. Nothing is accepted on anyone's behalf.
+- **Instagram stays phone-shaped** (1.16.0). Instagram decides what to draw from how wide it is: under
+  ~736px it lays out as a phone with the bottom bar, above that it becomes the desktop site. Chrome has
+  no way to fix a panel's width — that is the person's to drag — so the frame's *layout* width is fixed
+  instead, between 360 and 700, and scaled to fill the panel. Narrow: it shrinks rather than cramping.
+  Wide: it grows rather than turning into the desktop site. In between, nothing is scaled at all. Only
+  Instagram — a website or TDPlay OS in a tab gets the panel's real width.
 - **Tabs** (1.14.0). Chrome gives a side panel none, so the panel keeps its own: a frame per thing it is
   holding open, all alive, one on show — coming back to Instagram finds it where you left it instead of
   loading it again. The strip hides itself while there is only one. Five at most; past that the one you
