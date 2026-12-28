@@ -53,7 +53,25 @@ function nav(url) {
 
 var fix = document.getElementById("fix"), fixMsg = document.getElementById("fix-msg"), fixBtns = document.getElementById("fix-btns");
 
+var out = document.getElementById("out"), site = "";
+
+// A website that refuses to be framed can't go in the OS's own browser window, so TDPlay OS sends it
+// here instead. The rule that lets it render lives in sw.js, with the permission it depends on.
+function goSite(url) {
+  var u; try { u = new URL(url); } catch (e) { return; }
+  if (u.protocol !== "https:" && u.protocol !== "http:") return;
+  site = u.href;
+  fix.hidden = true;
+  ready.then(function () { nav(u.href); });
+  [].forEach.call(document.querySelectorAll(".bar button[data-go]"), function (b) { b.classList.remove("on"); });
+  document.getElementById("tdplay").classList.remove("on");
+  out.hidden = false;
+  out.title = "Open " + u.hostname + " in a tab";
+}
+out.addEventListener("click", function () { try { chrome.tabs.create({ url: site }); } catch (e) { } });
+
 function go(url, btn) {
+  site = ""; out.hidden = true;
   fix.hidden = true;
   ready.then(function () { nav(url); });
   [].forEach.call(document.querySelectorAll(".bar button[data-go]"), function (b) { b.classList.toggle("on", b === btn); });
@@ -137,10 +155,13 @@ function forMe(g, wid) { return g && (g.windowId == null || wid == null || g.win
 function onTDPlayOS() { return (f.getAttribute("src") || "").indexOf("tdplay-os") > -1; }
 
 // Opening the panel starts at Home — unless TDPlay OS just asked for somewhere in particular.
+function asked(g) {                                   // Instagram somewhere, or a whole website
+  if (g && typeof g.site === "string") goSite(g.site); else openPath(g ? g.path : "");
+}
 function opened() {
   Promise.all([win, chrome.storage.session.get("go")]).then(function (r) {
     var g = r[1].go;
-    if (forMe(g, r[0]) && Date.now() - g.at < 10000) openPath(g.path); else openPath("");
+    if (forMe(g, r[0]) && Date.now() - g.at < 10000) asked(g); else openPath("");
   });
 }
 opened();
@@ -158,7 +179,7 @@ document.addEventListener("visibilitychange", function () {
 });
 chrome.storage.onChanged.addListener(function (ch, area) {
   if (area !== "session" || !ch.go || !ch.go.newValue) return;
-  win.then(function (wid) { if (forMe(ch.go.newValue, wid)) openPath(ch.go.newValue.path); });
+  win.then(function (wid) { if (forMe(ch.go.newValue, wid)) asked(ch.go.newValue); });
 });
 
 // recover.js reports from inside the frame when Instagram's app lands on "Sorry, this page isn't available"
@@ -207,7 +228,8 @@ f.addEventListener("load", function () {
 
 // TDPlay OS running inside this panel (the TDPlay OS button) asking to switch back to Instagram.
 window.addEventListener("message", function (e) {
-  if (!e.data || typeof e.data.tdplayInstagram !== "string") return;
+  if (!e.data) return;
   if (!/^https:\/\/mircix\.github\.io$|^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(e.origin)) return;
-  openPath(e.data.tdplayInstagram);
+  if (typeof e.data.tdplaySite === "string") { goSite(e.data.tdplaySite); return; }
+  if (typeof e.data.tdplayInstagram === "string") openPath(e.data.tdplayInstagram);
 });

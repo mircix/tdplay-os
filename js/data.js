@@ -264,7 +264,9 @@
     return fetch("sites.json", { cache: "default" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { C.sites = j && j.sites || {}; TD.bus.emit("sites:ready"); }).catch(function () { C.sites = {}; });
   };
   C.frameable = function (url) {                     // true / false / undefined (unknown)
-    if (TD.unframe && TD.unframe()) return true;     // the extension lifts the header inside the OS's tab
+    // Inside the panel every frame is a frame with no tab, which is where the extension lifts the header;
+    // in an ordinary tab it doesn't, and a site that refuses framing is sent to the panel instead.
+    if (TD.insidePanel && TD.insidePanel() && TD.unframe()) return true;
     if (!C.sites) return undefined;
     var e = C.sites[TD.domain(url).toLowerCase()];
     return e ? !!e.f : undefined;

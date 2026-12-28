@@ -16,11 +16,16 @@ function show(msg, sender, reply) {
     return true;
   }
   if (msg.options) { chrome.runtime.openOptionsPage(); if (reply) reply({ ok: true }); return false; }
-  if (typeof msg.instagram !== "string") return false;
+  if (typeof msg.site === "string" || typeof msg.instagram === "string") return open_(msg, sender, reply);
+  return false;
+}
+function open_(msg, sender, reply) {
   var windowId = sender && sender.tab ? sender.tab.windowId : null;   // no tab: TDPlay OS inside the panel, already open
   // first thing, while the click still counts
   var opened = windowId == null ? Promise.resolve() : chrome.sidePanel.open({ windowId: windowId });
-  chrome.storage.session.set({ go: { path: msg.instagram, windowId: windowId, at: Date.now() } });   // the panel picks it up
+  var go = { windowId: windowId, at: Date.now() };
+  if (typeof msg.site === "string") go.site = msg.site; else go.path = msg.instagram;
+  chrome.storage.session.set({ go: go });                             // the panel picks it up
   opened.then(function () { if (reply) reply({ ok: true }); },
               function (e) { console.error("Instagram side panel: couldn't open", e); if (reply) reply({ ok: false, error: e.message }); });
   return true;                                                        // reply comes later
@@ -47,7 +52,7 @@ chrome.runtime.onMessage.addListener(function (msg, sender) {
    rule is pinned to the tabs TDPlay OS is actually open in; and the pages belong to anyone, so Chrome wants
    access to all sites before it will let us touch their headers. That access is optional and asked for on
    the options page — until it is granted this rule does nothing at all. */
-var UNFRAME = 3;
+var UNFRAME = 3, PANEL_ANY = 4;
 var SITES = { origins: ["http://*/*", "https://*/*"] };
 var STRIP = ["x-frame-options", "frame-options", "content-security-policy", "content-security-policy-report-only",
   "cross-origin-opener-policy", "cross-origin-embedder-policy", "cross-origin-resource-policy"];
@@ -64,16 +69,16 @@ function allowed() {
 function rebuild() {
   return allowed().then(function (ok) {
     var ids = Array.from(tabs.keys());
-    var add = (ok && ids.length) ? [{
-      id: UNFRAME,
-      priority: 1,
-      action: {
-        type: "modifyHeaders",
-        responseHeaders: STRIP.map(function (h) { return { header: h, operation: "remove" }; })
-      },
-      condition: { resourceTypes: ["sub_frame"], tabIds: ids }
-    }] : [];
-    return chrome.declarativeNetRequest.updateSessionRules({ removeRuleIds: [UNFRAME], addRules: add })
+    var strip = {
+      type: "modifyHeaders",
+      responseHeaders: STRIP.map(function (h) { return { header: h, operation: "remove" }; })
+    };
+    var add = [];
+    if (ok && ids.length) add.push({ id: UNFRAME, priority: 1, action: strip, condition: { resourceTypes: ["sub_frame"], tabIds: ids } });
+    // and the side panel, where TDPlay OS sends the sites its own window can't draw. -1 is TAB_ID_NONE:
+    // a frame belonging to no tab, which in this extension means the panel and nothing else.
+    if (ok) add.push({ id: PANEL_ANY, priority: 1, action: strip, condition: { resourceTypes: ["sub_frame"], tabIds: [-1] } });
+    return chrome.declarativeNetRequest.updateSessionRules({ removeRuleIds: [UNFRAME, PANEL_ANY], addRules: add })
       .then(function () { return ok; });
   }).catch(function (e) {
     console.error("TDPlay OS: couldn't set the framing rule", e);

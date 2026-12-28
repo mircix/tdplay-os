@@ -334,6 +334,19 @@ window.TD = window.TD || {};
     try { return document.documentElement.getAttribute("data-tdplay-unframe") === "1"; } catch (e) { return false; }
   };
   TD.canUnframe = function () { return bridged() && !TD.unframe(); };     // there, but not switched on yet
+  TD.insidePanel = function () { return !!panelParent(); };               // the OS itself, shown in the panel
+  // A website the OS's own browser can't draw goes to the side panel instead — it is a frame with no tab,
+  // which is the one place the extension lifts the header that forbids framing.
+  TD.openSitePanel = function (url) {
+    if (!url || !TD.unframe()) return false;
+    var parentPanel = panelParent();
+    if (parentPanel) { try { parent.postMessage({ tdplaySite: url }, parentPanel); return true; } catch (e) { return false; } }
+    if (!bridged()) return false;
+    var root = document.documentElement;
+    root.setAttribute("data-tdplay-site", url);                           // plain DOM: no reading across worlds
+    try { root.dispatchEvent(new CustomEvent("tdplay-site", { bubbles: true })); } catch (e) { return false; }
+    return true;
+  };
   TD.askUnframe = function () {                                           // opens the extension's own page
     if (!bridged()) return false;
     try { document.documentElement.dispatchEvent(new CustomEvent("tdplay-options", { bubbles: true })); } catch (e) { return false; }

@@ -30,6 +30,11 @@
     params = params || {};
     // An artist whose website is their Instagram: the side panel shows it properly, Artist Websites can't.
     if (appId === "browser" && params.url && TD.openInPanel(params.url)) return null;
+    // Nor can it draw a site that refuses to be framed — that goes beside the OS, in the panel.
+    if (appId === "browser" && params.url && TD.catalog.frameable(params.url) === false && TD.openSitePanel(params.url)) {
+      TD.notify(TD.domain(params.url) + " opened in the side panel", "This site refuses to be shown inside other apps.", { icon: TD.icons.browser, ms: 3000 });
+      return null;
+    }
     if (app.single !== false) {
       var existing = TD.wins().filter(function (w) { return w.app === app; })[0];
       if (existing) {

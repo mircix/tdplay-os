@@ -15,6 +15,11 @@
     try { chrome.runtime.sendMessage({ instagram: path || "" }); } catch (err) { }
   }, true);
 
+  document.addEventListener("tdplay-site", function () {
+    var url = root.getAttribute("data-tdplay-site");
+    if (url) { try { chrome.runtime.sendMessage({ site: url }); } catch (err) { } }
+  }, true);
+
   // "Set this up for me" in the OS: the extension's own options page is the only place Chrome will take
   // the answer, since it alone may ask for a permission.
   document.addEventListener("tdplay-options", function () {

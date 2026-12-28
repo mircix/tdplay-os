@@ -50,6 +50,11 @@
         }
         if (C.frameable(u) === false) {
           // the site sends X-Frame-Options / CSP: it will never render in here, so don't pretend
+          if (TD.openSitePanel(u)) {                     // the side panel can show what this window can't
+            TD.notify(TD.domain(u) + " opened in the side panel", "This site refuses to be shown inside other apps.", { icon: TD.icons.browser, ms: 3000 });
+            if (!hist.length) showStart();
+            return;
+          }
           window.open(u, "_blank", "noopener");
           if (TD.canUnframe()) TD.notify(TD.domain(u) + " opened in a new tab", "This site refuses to be shown inside other apps \u2014 the side panel extension can lift that. Click to set it up.", { icon: TD.icons.browser, ms: 8000, onclick: TD.askUnframe });
           else TD.notify(TD.domain(u) + " opened in a new tab", "This site doesn't allow being shown inside other apps.", { icon: TD.icons.browser, ms: 3500 });
@@ -75,7 +80,8 @@
       }
       function tileFor(A) {
         var blocked = C.frameable(A.site) === false;
-        var t = TD.h("div", { "class": "atile", title: A.domain + (blocked ? " · opens in a new tab" : ""), onclick: function () { load(A.site, false, A.name); } }, [
+        var away = TD.unframe() ? " · opens in the side panel" : " · opens in a new tab";
+        var t = TD.h("div", { "class": "atile", title: A.domain + (blocked ? away : ""), onclick: function () { load(A.site, false, A.name); } }, [
           TD.avatar(A), TD.h("div", { "class": "nm", text: A.name }), TD.h("div", { "class": "ct", text: A.domain + (blocked ? " ↗" : "") })]);
         return t;
       }
