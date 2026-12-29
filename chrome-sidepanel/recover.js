@@ -40,44 +40,65 @@
   var MUTED = "tdplay-ig-muted";
   function youMuted() { try { return sessionStorage.getItem(MUTED) === "1"; } catch (e) { return false; } }
   function rememberMute(on) { try { on ? sessionStorage.setItem(MUTED, "1") : sessionStorage.removeItem(MUTED); } catch (e) { } }
-  var touched = 0, setting = false;
+  var touched = 0, setting = false, watch = new WeakMap();
+
+  /* The sound watchdog. It runs with the rest of the sweep, several times a second, and its job is to
+     keep every piece of media on the page in the state you asked for — not to set it once and hope.
+
+     Sound on (the default): anything muted is unmuted, anything at zero volume is turned up, anything
+     Instagram meant to autoplay but left stopped is started, and anything that claims to be playing
+     while its clock hasn't moved for a second and a half is nudged. New posts, new reels, a photo whose
+     music arrives late, a page that replaced itself — all of it is caught on the next pass.
+
+     Sound off, because you muted something yourself: the opposite, just as actively. Whatever Instagram
+     starts next is muted straight back, so one mute holds for the session instead of lasting until the
+     next video. Unmute anything by hand and it switches back. */
+  function hush(v, on) {
+    setting = true;
+    try { v.muted = on; if (!on && !v.volume) v.volume = 1; } catch (e) { }
+    setting = false;
+  }
+  function nudge(v) { try { var p = v.play(); if (p && p.catch) p.catch(function () { }); } catch (e) { } }
+
   function sound() {
-    if (youMuted()) return;
-    // audio as well as video: a photo with music on it has no <video> at all, which is why those were
-    // silent while reels were not
+    var silent = youMuted();
     var vs = document.querySelectorAll("video, audio");
     for (var i = 0; i < vs.length; i++) {
       var v = vs[i];
-      if (!v.getAttribute("data-td-sound")) {
+      if (!v.getAttribute("data-td-sound")) {                    // one listener per element, ever
         v.setAttribute("data-td-sound", "1");
         v.addEventListener("volumechange", function () {
           if (setting) return;                                   // that one was ours
-          if (Date.now() - touched < 1500) rememberMute(this.muted);
+          if (Date.now() - touched < 1500) rememberMute(this.muted);   // near a real press: yours
         });
       }
-      if (!v.muted) {
-        // a photo's music is often left paused as well as silent; if Instagram meant it to play, let it
-        if (v.paused && v.autoplay && touched) { try { var q = v.play(); if (q && q.catch) q.catch(function () { }); } catch (e) { } }
-        continue;
+
+      if (silent) { if (!v.muted) hush(v, true); continue; }     // you asked for silence; hold it
+
+      if (v.muted || !v.volume) {
+        var playing = !v.paused;
+        hush(v, false);
+        // Chrome answers a refusal to play aloud by pausing. Put it back and try again next pass.
+        if (playing) (function (m) {
+          setTimeout(function () {
+            if (!m.paused) return;
+            hush(m, true);
+            nudge(m);
+          }, 150);
+        })(v);
+        else if (v.autoplay && touched) nudge(v);                // silent and stopped: start it
+      } else if (v.paused && v.autoplay && touched) {
+        nudge(v);
       }
-      var playing = !v.paused;
-      setting = true;
-      try { v.muted = false; if (!v.volume) v.volume = 1; } catch (e) { }
-      setting = false;
-      // it was silent and stopped: Instagram's own autoplay is what we are standing in for
-      if (!playing && v.autoplay && touched) { try { var r = v.play(); if (r && r.catch) r.catch(function () { }); } catch (e) { } }
-      // Chrome answers a refusal by pausing. Put it back as it was and try again next time round.
-      if (playing) (function (vid) {
-        setTimeout(function () {
-          if (!vid.paused) return;
-          setting = true; try { vid.muted = true; } catch (e) { } setting = false;
-          try { var p = vid.play(); if (p && p.catch) p.catch(function () { }); } catch (e) { }
-        }, 150);
-      })(v);
+
+      // playing, audible, and yet going nowhere: a stalled element sounds exactly like a muted one
+      var mark = watch.get(v), now = Date.now();
+      if (!mark || mark.t !== v.currentTime) watch.set(v, { t: v.currentTime, at: now });
+      else if (!v.paused && now - mark.at > 1500) { watch.set(v, { t: v.currentTime, at: now }); nudge(v); }
     }
   }
 
-    // The panel has a Back button of its own now, in the bar, and it works on every page — including the
+  // The panel has a Back button of its own now, in the bar, and it works on every page — including the
   // reel viewer, where Instagram offers none. Its own chevron on a post page sits directly under ours,
   // two arrows a few pixels apart, so take that one out of the way. Hidden rather than removed, so the
   // header's title stays where it is.

@@ -94,10 +94,14 @@ get *Add to Chrome* → Chrome's own confirmation → the card notices the insta
   own link to the post says where that is. Only the middle of the video counts: Instagram's own controls
   sit on top of it, so a press within 15% of any edge, or on anything labelled audio, like, save, share,
   more and the rest, is left to Instagram. Turning the sound on keeps you on the feed, where you were.
-- **Sound** (1.15.3, audio added in 1.19.1). Instagram starts every video silent — and a photo with
-  music on it has no `<video>` at all, only an `<audio>`, which is why those stayed silent even after
-  reels had sound. Both are unmuted now, and one Instagram meant to autoplay but left stopped is
-  started. The helper turns it on, but only after you have
+- **Sound** (1.20.0). A watchdog rather than a one-off: it runs with the rest of the sweep, several
+  times a second, and holds every `<video>` and `<audio>` on the page in the state you asked for.
+  Sound on — the default — means anything muted is unmuted, anything at zero volume turned up, anything
+  Instagram meant to autoplay but left stopped is started, and anything claiming to play while its clock
+  hasn't moved for 1.5s is nudged; new reels, late-arriving music and replaced pages are caught on the
+  next pass. Mute something yourself and the opposite is held just as actively: whatever starts next is
+  muted straight back, for the session, until you unmute by hand. (A photo with music has no `<video>`
+  at all, only an `<audio>` — which is why those were silent before 1.19.1.) The helper turns it on, but only after you have
   pressed something in the frame, since Chrome refuses sound before that and would pause the video. Mute
   something yourself and it stays muted, on that page and the ones after it, until you turn it back on —
   a mute within 1.5s of a real press is yours, one the player makes on its own is not.
