@@ -353,6 +353,46 @@ window.TD = window.TD || {};
     return true;
   };
 
+  /* Spotify and Apple Music links open in the apps, when they are installed. A link to the web player
+     is the only kind anyone ever writes, so turn it into the address the app answers to: Spotify's
+     spotify:album:<id>, Apple's music://. Asking is the only way to find out whether an app is there —
+     if it is, it takes over and this page is hidden a moment later; if nothing happens, the web player
+     opens instead, which is exactly where the link was pointing anyway. */
+  var MUSIC = [
+    [/^https?:\/\/open\.spotify\.com\/(?:intl-[a-z-]+\/)?(track|album|artist|playlist|show|episode|user)\/([A-Za-z0-9]+)/i,
+      function (m) { return "spotify:" + m[1].toLowerCase() + ":" + m[2]; }],
+    [/^https?:\/\/music\.apple\.com\/(.+)$/i,
+      function (m) { return "music://music.apple.com/" + m[1]; }]
+  ];
+  TD.musicApp = function (url) {                       // the app's address, or null if it isn't one of theirs
+    for (var i = 0; i < MUSIC.length; i++) {
+      var m = MUSIC[i][0].exec(url || "");
+      if (m) return MUSIC[i][1](m);
+    }
+    return null;
+  };
+  TD.openMusic = function (url) {
+    var app = TD.musicApp(url);
+    if (!app) return false;
+    var gone = false;
+    function away() { if (document.hidden) gone = true; }
+    document.addEventListener("visibilitychange", away);
+    try { window.location.href = app; } catch (e) { }   // installed: the app comes forward, we stay put
+    setTimeout(function () {
+      document.removeEventListener("visibilitychange", away);
+      if (!gone && !document.hidden) window.open(url, "_blank", "noopener");   // not installed: the web player
+    }, 1500);
+    return true;
+  };
+  // every Spotify and Apple Music link in the OS, wherever it was written
+  document.addEventListener("click", function (e) {
+    if (e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    var a = e.target && e.target.closest ? e.target.closest("a[href]") : null;
+    if (!a || !TD.musicApp(a.href)) return;
+    e.preventDefault();
+    TD.openMusic(a.href);
+  }, true);
+
   // the path inside instagram.com ("sabrinaclaudio/", "p/<id>/"), or null for any other address
   TD.igPath = function (url) {
     var m = /^https?:\/\/(?:www\.)?instagram\.com(?:\/(.*))?$/i.exec((url || "").trim());

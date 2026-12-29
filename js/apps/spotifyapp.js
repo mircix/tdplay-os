@@ -89,7 +89,7 @@
           right.appendChild(TD.h("button", { "class": "btn sm", text: "Save as playlist", onclick: function (e) {
             var b = e.currentTarget; b.disabled = true; b.textContent = "Saving…";
             S.createPlaylist((src.label || "TDPlay") + " — TDPlay OS", "Songs from " + (src.label || "TDPlay") + " · tdplay.site", items).then(function (r) {
-              b.textContent = "Saved ✓"; TD.notify("Playlist saved", TD.plural(r.count, "track") + " → " + r.playlist.name, { icon: TD.icons.spotify, onclick: function () { window.open(r.playlist.external_urls.spotify, "_blank"); } });
+              b.textContent = "Saved ✓"; TD.notify("Playlist saved", TD.plural(r.count, "track") + " → " + r.playlist.name, { icon: TD.icons.spotify, onclick: function () { var u = r.playlist.external_urls.spotify; if (!TD.openMusic(u)) window.open(u, "_blank"); } });
             }).catch(function (err) { b.disabled = false; b.textContent = "Save as playlist"; TD.notify("Couldn't save", err.message, { icon: TD.icons.spotify }); });
           } }));
         }

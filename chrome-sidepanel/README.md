@@ -72,6 +72,10 @@ get *Add to Chrome* → Chrome's own confirmation → the card notices the insta
 - If Instagram's app lands on “Sorry, this page isn't available” for a page that is fine, `recover.js`
   notices from inside the frame and the panel loads that address properly. If the same page comes back
   wrong, a small bar offers **Try again** and **Open in a tab** rather than reloading forever.
+- **Spotify and Apple Music open in their apps** (1.19.0). On a page shown inside TDPlay OS, a link to
+  open.spotify.com or music.apple.com is turned into the address the app answers to — `spotify:album:<id>`,
+  `music://` — and asked for. If an app answers it comes forward; if none does, the page the link pointed
+  at opens as it always would. Both kinds of link count, whether or not they wanted a tab of their own.
 - **Instagram from a page inside the OS** (1.15.2). The artist pages TDPlay OS frames in its own browser
   window carry social icons, and the Instagram one left for a Chrome tab. `inframe.js` now also runs in
   frames whose ancestor is tdplay.site or the OS itself, and takes that one link into the side panel.

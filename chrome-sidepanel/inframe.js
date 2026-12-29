@@ -67,15 +67,48 @@
     history.forward();
   });
 
+  /* Spotify and Apple Music links on a page shown inside TDPlay OS — the icons on an artist's page, say
+     — belong in those apps when they are installed. The web address is the only kind anyone writes, so
+     turn it into the one the app answers to and ask; if no app answers, the page the link pointed at
+     opens as it always would. */
+  var MUSIC = [
+    [/^https?:\/\/open\.spotify\.com\/(?:intl-[a-z-]+\/)?(track|album|artist|playlist|show|episode|user)\/([A-Za-z0-9]+)/i,
+      function (m) { return "spotify:" + m[1].toLowerCase() + ":" + m[2]; }],
+    [/^https?:\/\/music\.apple\.com\/(.+)$/i,
+      function (m) { return "music://music.apple.com/" + m[1]; }]
+  ];
+  function musicApp(url) {
+    for (var i = 0; i < MUSIC.length; i++) {
+      var m = MUSIC[i][0].exec(url || "");
+      if (m) return MUSIC[i][1](m);
+    }
+    return null;
+  }
+  function openMusic(url) {
+    var app = musicApp(url), gone = false;
+    if (!app) return false;
+    function away() { if (document.hidden) gone = true; }
+    document.addEventListener("visibilitychange", away);
+    try { window.location.href = app; } catch (e) { }
+    setTimeout(function () {
+      document.removeEventListener("visibilitychange", away);
+      if (gone || document.hidden) return;                       // the app took over
+      try { chrome.runtime.sendMessage({ site: url }); } catch (e) { }   // no app: the page itself
+    }, 1500);
+    return true;
+  }
+
   // A link that wants a window of its own would leave the panel for a Chrome tab. Keep it here instead.
   window.addEventListener("click", function (e) {
     if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;    // the browser's own way out
     var el = e.target && e.target.closest ? e.target.closest("a[href]") : null;
     if (!el || el.hasAttribute("download")) return;
-    var target = (el.getAttribute("target") || "").toLowerCase();
-    if (!target || target === "_self") return;                                   // ordinary browsing: let it be
     var u; try { u = new URL(el.getAttribute("href"), location.href); } catch (err) { return; }
     if (u.protocol !== "https:" && u.protocol !== "http:") return;               // mailto:, tel:, intents
+    // Spotify and Apple Music first, whether or not the link wanted a window of its own
+    if (musicApp(u.href)) { e.preventDefault(); openMusic(u.href); return; }
+    var target = (el.getAttribute("target") || "").toLowerCase();
+    if (!target || target === "_self") return;                                   // ordinary browsing: let it be
     var ig = /(^|\.)instagram\.com$/.test(u.hostname);
     // In the panel every such link stays here. In TDPlay OS's own browser window the OS decides where
     // things go, so only Instagram is taken — into the panel, where you are already signed in.
