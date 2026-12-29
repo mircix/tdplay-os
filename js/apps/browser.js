@@ -56,7 +56,7 @@
             return;
           }
           window.open(u, "_blank", "noopener");
-          if (TD.canUnframe()) TD.notify(TD.domain(u) + " opened in a new tab", "This site refuses to be shown inside other apps \u2014 the side panel extension can lift that. Click to set it up.", { icon: TD.icons.browser, ms: 8000, onclick: TD.askUnframe });
+          if (TD.canUnframe()) TD.offerUnframe(u);
           else TD.notify(TD.domain(u) + " opened in a new tab", "This site doesn't allow being shown inside other apps.", { icon: TD.icons.browser, ms: 3500 });
           if (!hist.length) showStart();
           return;

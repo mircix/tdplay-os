@@ -347,6 +347,27 @@ window.TD = window.TD || {};
     try { root.dispatchEvent(new CustomEvent("tdplay-site", { bubbles: true })); } catch (e) { return false; }
     return true;
   };
+  /* A site that refuses to be framed used to leave a toast in the corner, which is a poor way to offer
+     something worth taking. It is the same kind of question as "go full screen?", so it is asked the
+     same way — the OS's own card, with the same "don't ask again" as that one. Once per session unless
+     you take it, and never again if you say so. */
+  var askedUnframe = false;
+  TD.offerUnframe = function (url) {
+    if (askedUnframe || TD.store.get("unframeNo", false) || !TD.canUnframe()) return false;
+    askedUnframe = true;
+    TD.dialog({
+      icon: '<img src="assets/logo.png" alt="" style="border-radius:18px">',
+      title: "Show <em>" + TD.esc(TD.domain(url)) + "</em> in here?",
+      body: "That site refuses to be drawn inside other apps, so it opened in a tab of its own. The side "
+        + "panel extension can lift that \u2014 one switch, and artist websites open inside TDPlay OS instead.",
+      check: { label: "Don't ask again", fn: function () { TD.store.set("unframeNo", true); } },
+      buttons: [
+        { label: "Set it up", cls: "gold", fn: function () { TD.askUnframe(); } },
+        { label: "Not now" }
+      ]
+    });
+    return true;
+  };
   TD.askUnframe = function () {                                           // opens the extension's own page
     if (!bridged()) return false;
     try { document.documentElement.dispatchEvent(new CustomEvent("tdplay-options", { bubbles: true })); } catch (e) { return false; }
