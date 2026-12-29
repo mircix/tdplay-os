@@ -43,7 +43,9 @@
   var touched = 0, setting = false;
   function sound() {
     if (youMuted()) return;
-    var vs = document.querySelectorAll("video");
+    // audio as well as video: a photo with music on it has no <video> at all, which is why those were
+    // silent while reels were not
+    var vs = document.querySelectorAll("video, audio");
     for (var i = 0; i < vs.length; i++) {
       var v = vs[i];
       if (!v.getAttribute("data-td-sound")) {
@@ -53,12 +55,18 @@
           if (Date.now() - touched < 1500) rememberMute(this.muted);
         });
       }
-      if (!v.muted) continue;
+      if (!v.muted) {
+        // a photo's music is often left paused as well as silent; if Instagram meant it to play, let it
+        if (v.paused && v.autoplay && touched) { try { var q = v.play(); if (q && q.catch) q.catch(function () { }); } catch (e) { } }
+        continue;
+      }
       var playing = !v.paused;
       setting = true;
       try { v.muted = false; if (!v.volume) v.volume = 1; } catch (e) { }
       setting = false;
-      // Chrome answers a refusal by pausing. Put the video back as it was and try again next time round.
+      // it was silent and stopped: Instagram's own autoplay is what we are standing in for
+      if (!playing && v.autoplay && touched) { try { var r = v.play(); if (r && r.catch) r.catch(function () { }); } catch (e) { } }
+      // Chrome answers a refusal by pausing. Put it back as it was and try again next time round.
       if (playing) (function (vid) {
         setTimeout(function () {
           if (!vid.paused) return;
