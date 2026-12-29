@@ -181,6 +181,28 @@
     var m = /\/(?:p|reel)\/([^/]+)\/?$/.exec(path || "");
     return m ? "/reels/" + m[1] + "/" : null;
   }
+  /* Widening the page is only half of it: Instagram needs a moment to draw the comments column, and
+     until it has, nothing has visibly happened — which is why the glyph wanted pressing twice. So wait
+     for the width to arrive, then open the thread and put the cursor in the box. One press, comments. */
+  var COUNT = /^view (all )?[\d,.]* ?comments?$|^[\d,.]+ comments?$|^view comments?$/i;
+  function whenWide() {
+    var tries = 0;
+    (function look() {
+      if (innerWidth < 736) { if (++tries < 25) setTimeout(look, 150); return; }
+      var all = document.querySelectorAll('a[role="link"], div[role="button"], button, span');
+      for (var i = 0; i < all.length; i++) {
+        var t = (all[i].textContent || "").trim();
+        if (t.length < 40 && COUNT.test(t)) {                 // the thread is folded: unfold it
+          ours = true;
+          try { all[i].click(); } finally { setTimeout(function () { ours = false; }, 0); }
+          break;
+        }
+      }
+      var box = document.querySelector('textarea, [contenteditable="true"]');
+      if (box) { try { box.focus(); } catch (e) { } }
+    })();
+  }
+
   var WANT = "tdplay-ig-sheet";
   var ours = false;                                  // the click just below is this script's, not yours
   function toSheet() {
@@ -318,6 +340,7 @@
         location.assign(location.origin + view);
       } else {
         try { chrome.runtime.sendMessage({ igWide: location.pathname + location.search }); } catch (e) { }
+        whenWide();
       }
       return;
     }

@@ -19,11 +19,40 @@
   "build": {
     "appId": "com.mitchtdp.TDPlayOS",
     "productName": "TDPlay OS",
-    "directories": { "output": "../dist/desktop", "buildResources": "build" },
-    "files": ["main.js", "preload.js", "package.json"],
-    "extraResources": [
-      { "from": "../", "to": "os", "filter": ["index.html", "embed.html", "sites.json", "manifest.webmanifest", "js/**/*", "css/**/*", "assets/**/*"] }
+    "directories": {
+      "output": "../dist/desktop",
+      "buildResources": "build"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "package.json"
     ],
-    "mac": { "category": "public.app-category.music", "target": ["dmg"] }
+    "extraResources": [
+      {
+        "from": "../",
+        "to": "os",
+        "filter": [
+          "index.html",
+          "embed.html",
+          "sites.json",
+          "manifest.webmanifest",
+          "js/**/*",
+          "css/**/*",
+          "assets/**/*"
+        ]
+      }
+    ],
+    "mac": {
+      "category": "public.app-category.music",
+      "target": [
+        "dmg"
+      ],
+      "identity": null,
+      "icon": "build/icon.png"
+    },
+    "dmg": {
+      "title": "TDPlay OS"
+    }
   }
 }
