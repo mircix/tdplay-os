@@ -328,10 +328,6 @@ window.TD = window.TD || {};
 
   var noPanelOnce = false;
   TD.phoneWindowDirect = function (url, name) { noPanelOnce = true; return TD.phoneWindow(url, name); };
-  // The desktop build (desktop/, Electron): the browser there uses real Chromium views, so no site can
-  // refuse to be shown and none of the framing machinery below applies.
-  TD.desktop = !!window.TD_DESKTOP;
-
   // About half the artist websites send a header that forbids being drawn inside another page. Only the
   // extension can lift it, and only once it has been allowed to; bridge.js keeps this attribute in step.
   TD.unframe = function () {
@@ -339,32 +335,6 @@ window.TD = window.TD || {};
   };
   TD.canUnframe = function () { return bridged() && !TD.unframe(); };     // there, but not switched on yet
   TD.insidePanel = function () { return !!panelParent(); };               // the OS itself, shown in the panel
-  /* The desktop build routes every address itself: the OS's own browser takes all of them, and Instagram
-     goes to the panel down the right. Nothing opens a window of its own and nothing leaves for another
-     browser unless you press "Open in My Browser", which is what that button is for. */
-  TD.route = function (url) {
-    if (!url) return false;
-    var p = TD.igPath(url);
-    if (p != null && TD.igDock) { TD.igDock.open(p); return true; }
-    TD.open("browser", { url: url, title: TD.domain(url) });
-    return true;
-  };
-  if (TD.desktop) {
-    if (window.TD_DESKTOP.onOpen) window.TD_DESKTOP.onOpen(function (url) { TD.route(url); });
-    // the OS's own pages are full of target="_blank" links written for the web build
-    document.addEventListener("click", function (e) {
-      if (e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-      var a = e.target && e.target.closest ? e.target.closest('a[href]') : null;
-      if (!a) return;
-      var t = (a.getAttribute("target") || "").toLowerCase();
-      if (t !== "_blank") return;
-      if (!/^https?:/i.test(a.href)) return;
-      if (a.hasAttribute("data-td-out")) return;             // "Open in My Browser" means out there
-      e.preventDefault();
-      TD.route(a.href);
-    }, true);
-  }
-
   // A website the OS's own browser can't draw goes to the side panel instead — it is a frame with no tab,
   // which is the one place the extension lifts the header that forbids framing.
   TD.openSitePanel = function (url) {
@@ -393,9 +363,7 @@ window.TD = window.TD || {};
   // leaves the caller to do exactly what it did before, which for these is a new tab.
   TD.openInPanel = function (url) {
     var path = TD.igPath(url);
-    if (path == null) return false;
-    if (TD.desktop && TD.igDock) { TD.igDock.open(path); return true; }
-    if (!TD.sidePanel) return false;
+    if (path == null || !TD.sidePanel) return false;
     return !!TD.openSidePanel(path);
   };
   // A click on an artist's own web link: inside TDPlay OS, in the Artist Websites window — except an
@@ -418,10 +386,6 @@ window.TD = window.TD || {};
   }
 
   TD.phoneWindow = function (url, name) {
-    if (TD.desktop && TD.igDock) {                           // the dock is this build's phone window
-      var p = TD.igPath(url);
-      if (p != null) { TD.igDock.open(p); return { sidePanel: true }; }
-    }
     var took = toSidePanel(url);
     if (took) return took === "setup" ? { setup: true } : { sidePanel: true };
     function open() {

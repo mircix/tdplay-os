@@ -4,8 +4,5 @@ __pycache__/
 # Chrome writes this when the extension is loaded unpacked
 chrome-sidepanel/_metadata/
 
-# built extension zips, and the desktop app's build output
+# built extension zips
 dist/
-
-# the desktop app's dependencies
-desktop/node_modules/

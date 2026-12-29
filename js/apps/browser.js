@@ -11,14 +11,10 @@
       var bFwd = TD.h("button", { "class": "btn icon sm", html: TD.icons.fwd, title: "Forward", onclick: function () { if (pos < hist.length - 1) { pos++; load(hist[pos], true); } } });
       var bReload = TD.h("button", { "class": "btn icon sm", html: TD.icons.reload, title: "Reload", onclick: function () { if (frame.src) frame.src = frame.src; } });
       var bHome = TD.h("button", { "class": "btn icon sm", html: TD.icons.artists, title: "Artists start page", onclick: function () { showStart(); } });
-      var bExt = TD.h("button", { "class": "btn sm", html: TD.icons.ext + " Open in My Browser", title: "Open this page in Chrome, outside TDPlay OS", onclick: function () { if (!hist[pos]) return; if (TD.desktop && window.TD_DESKTOP.openExternal) window.TD_DESKTOP.openExternal(hist[pos]); else window.open(hist[pos], "_blank"); } });
+      var bExt = TD.h("button", { "class": "btn sm", html: TD.icons.ext + " Open in My Browser", title: "Open this page in Chrome, outside TDPlay OS", onclick: function () { if (hist[pos]) window.open(hist[pos], "_blank"); } });
       var bar = TD.h("div", { "class": "app-toolbar", style: "flex-wrap:nowrap" }, [bBack, bFwd, bReload, bHome, url, bExt]);
       var view = TD.h("div", { style: "flex:1;min-height:0;position:relative;display:flex;flex-direction:column" });
-      // In the desktop build this is a <webview>: Chromium's own view, with its own session, which no
-      // site can refuse. On the web it stays an iframe, with everything that implies.
-      var frame = TD.desktop
-        ? TD.h("webview", { "class": "frame", partition: "persist:tdweb", allowpopups: "", hidden: true })
-        : TD.h("iframe", { "class": "frame", allow: "autoplay; encrypted-media; fullscreen; picture-in-picture; clipboard-write", referrerpolicy: "no-referrer-when-downgrade", hidden: true });
+      var frame = TD.h("iframe", { "class": "frame", allow: "autoplay; encrypted-media; fullscreen; picture-in-picture; clipboard-write", referrerpolicy: "no-referrer-when-downgrade", hidden: true });
       var start = TD.h("div", { "class": "app-main" });
       var hint = TD.h("div", { "class": "hint-bar", hidden: true });
       view.appendChild(start); view.appendChild(frame); view.appendChild(hint);
