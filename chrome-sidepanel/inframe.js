@@ -107,6 +107,13 @@
     if (u.protocol !== "https:" && u.protocol !== "http:") return;               // mailto:, tel:, intents
     // Spotify and Apple Music first, whether or not the link wanted a window of its own
     if (musicApp(u.href)) { e.preventDefault(); openMusic(u.href); return; }
+    // tdplay.site is TDPlay OS's own website. Neither the panel nor a window inside the OS is the place
+    // for it — it is the site all of this is part of, so it goes to a tab of the browser itself.
+    if (/(^|\.)tdplay\.site$/.test(u.hostname)) {
+      e.preventDefault();
+      try { chrome.runtime.sendMessage({ tab: u.href }); } catch (err) { }
+      return;
+    }
     var target = (el.getAttribute("target") || "").toLowerCase();
     if (!target || target === "_self") return;                                   // ordinary browsing: let it be
     var ig = /(^|\.)instagram\.com$/.test(u.hostname);

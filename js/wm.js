@@ -30,6 +30,9 @@
     params = params || {};
     // An artist whose website is their Instagram: the side panel shows it properly, Artist Websites can't.
     if (appId === "browser" && params.url && TD.openInPanel(params.url)) return null;
+    // An artist whose website is their page on tdplay.site: that is the OS's own site, and it belongs in
+    // the browser rather than in a window of the thing it is hosting.
+    if (appId === "browser" && params.url && TD.ownSite(params.url)) { TD.toOwnSite(params.url); return null; }
     // Nor can it draw a site that refuses to be framed — that goes beside the OS, in the panel.
     if (appId === "browser" && params.url && TD.catalog.frameable(params.url) === false && TD.openSitePanel(params.url)) {
       TD.notify(TD.domain(params.url) + " opened in the side panel", "This site refuses to be shown inside other apps.", { icon: TD.icons.browser, ms: 3000 });

@@ -335,6 +335,38 @@ window.TD = window.TD || {};
   };
   TD.canUnframe = function () { return bridged() && !TD.unframe(); };     // there, but not switched on yet
   TD.insidePanel = function () { return !!panelParent(); };               // the OS itself, shown in the panel
+
+  /* tdplay.site is the OS's own home — the month pages, the artist pages, the rest of the website. The OS
+     is drawn inside one of those pages, so putting another one inside the OS would be the site within
+     itself, and the side panel is no better a place for it. Every address of its own leaves for a tab of
+     the browser the OS is running in, which is where that link was always meant to land. */
+  TD.ownSite = function (url) {
+    var d = TD.domain(url);
+    return !!d && (d === "tdplay.site" || /\.tdplay\.site$/.test(d));
+  };
+  // A real tab of the browser itself. In the side panel a pop-up may be refused, and only the extension
+  // can make a tab from there, so ask it — but try the ordinary way first, so an older panel still works.
+  TD.openTab = function (url) {
+    if (!url) return false;
+    var w = null;
+    try { w = window.open(url, "_blank"); } catch (e) { }
+    if (w) return true;
+    var inPanel = panelParent();
+    if (inPanel) { try { parent.postMessage({ tdplayTab: url }, inPanel); return true; } catch (e) { } }
+    return false;
+  };
+  // Wherever one of the OS's own pages is asked for. A browser that refuses the tab (a pop-up blocker, a
+  // click it didn't see) still doesn't make the OS the place for it — the offer waits in the corner
+  // instead, and pressing that is a click of your own, which no blocker argues with.
+  TD.toOwnSite = function (url) {
+    if (TD.openTab(url)) {
+      TD.notify(TD.domain(url) + " opened in your browser", "tdplay.site is the OS's own website — it opens outside the OS.", { icon: TD.icons.ext, ms: 3000 });
+    } else {
+      TD.notify("Your browser blocked the tab", "Click here to open " + TD.domain(url) + " — the OS's own website opens outside the OS.",
+        { icon: TD.icons.ext, ms: 9000, onclick: function () { TD.openTab(url); } });
+    }
+    return true;
+  };
   // A website the OS's own browser can't draw goes to the side panel instead — it is a frame with no tab,
   // which is the one place the extension lifts the header that forbids framing.
   TD.openSitePanel = function (url) {
@@ -433,6 +465,7 @@ window.TD = window.TD || {};
   TD.openSite = function (e, url, title) {
     if (!url || e.metaKey || e.ctrlKey || e.shiftKey || e.button) return;
     e.preventDefault();
+    if (TD.ownSite(url)) { TD.toOwnSite(url); return; }  // the OS's own website: out to the browser
     TD.open("browser", { url: url, title: title || TD.domain(url) });
   };
 

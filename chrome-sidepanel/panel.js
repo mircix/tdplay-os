@@ -188,9 +188,19 @@ function openPath(path) {
 function goSite(url) {
   var u; try { u = new URL(url); } catch (e) { return; }
   if (u.protocol !== "https:" && u.protocol !== "http:") return;
+  if (toTab(u.href)) return;                     // tdplay.site: the OS's own website, out in the browser
   var same = tabs.filter(function (t) { return t.kind === "site" && t.url === u.href; })[0];
   if (same) { select(same); return; }
   select(make("site", u.href, host(u.href)));
+}
+
+// TDPlay OS's own website is not a website to show beside the OS — it is the site the OS lives on, so it
+// opens as an ordinary tab. True means it has been dealt with and nothing belongs in the panel.
+function toTab(url) {
+  var h; try { h = new URL(url).hostname; } catch (e) { return false; }
+  if (!/(^|\.)tdplay\.site$/.test(h)) return false;
+  try { chrome.tabs.create({ url: url }); } catch (e) { }
+  return true;
 }
 
 function goOS() {
@@ -366,6 +376,12 @@ function watch(t) {
 window.addEventListener("message", function (e) {
   if (!e.data) return;
   if (!/^https:\/\/mircix\.github\.io$|^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(e.origin)) return;
+  if (typeof e.data.tdplayTab === "string") {                       // a tab the panel can't open for itself
+    var t; try { t = new URL(e.data.tdplayTab); } catch (err) { return; }
+    if (t.protocol !== "https:" && t.protocol !== "http:") return;
+    try { chrome.tabs.create({ url: t.href }); } catch (err) { }
+    return;
+  }
   if (typeof e.data.tdplaySite === "string") { goSite(e.data.tdplaySite); return; }
   if (typeof e.data.tdplayInstagram === "string") openPath(e.data.tdplayInstagram);
 });

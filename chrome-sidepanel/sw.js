@@ -16,8 +16,24 @@ function show(msg, sender, reply) {
     return true;
   }
   if (msg.options) { chrome.runtime.openOptionsPage(); if (reply) reply({ ok: true }); return false; }
+  if (typeof msg.tab === "string") return tab_(msg.tab, reply);
+  // tdplay.site is TDPlay OS's own website: wherever the ask came from, it belongs in a tab of the browser
+  // and not in the panel, which exists to show what a tab of the OS can't.
+  if (typeof msg.site === "string" && own(msg.site)) return tab_(msg.site, reply);
   if (typeof msg.site === "string" || typeof msg.instagram === "string") return open_(msg, sender, reply);
   return false;
+}
+function own(url) {
+  try { return /(^|\.)tdplay\.site$/.test(new URL(url).hostname); } catch (e) { return false; }
+}
+// A tab of the browser itself — a page inside the panel has no other way to make one.
+function tab_(url, reply) {
+  var u; try { u = new URL(url); } catch (e) { if (reply) reply({ ok: false }); return false; }
+  if (u.protocol !== "https:" && u.protocol !== "http:") { if (reply) reply({ ok: false }); return false; }
+  chrome.tabs.create({ url: u.href }).then(
+    function () { if (reply) reply({ ok: true }); },
+    function (e) { console.error("TDPlay OS: couldn't open a tab", e); if (reply) reply({ ok: false, error: e.message }); });
+  return true;
 }
 function open_(msg, sender, reply) {
   var windowId = sender && sender.tab ? sender.tab.windowId : null;   // no tab: TDPlay OS inside the panel, already open

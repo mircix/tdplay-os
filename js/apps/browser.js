@@ -48,6 +48,11 @@
           if (!hist.length) showStart();
           return;
         }
+        if (TD.ownSite(u)) {                        // tdplay.site itself: the OS's own website, out in the browser
+          TD.toOwnSite(u);
+          if (!hist.length) showStart();
+          return;
+        }
         if (C.frameable(u) === false) {
           // the site sends X-Frame-Options / CSP: it will never render in here, so don't pretend
           if (TD.openSitePanel(u)) {                     // the side panel can show what this window can't
@@ -79,8 +84,9 @@
         }, 2500);
       }
       function tileFor(A) {
-        var blocked = C.frameable(A.site) === false;
-        var away = TD.unframe() ? " · opens in the side panel" : " · opens in a new tab";
+        var own = TD.ownSite(A.site);                       // their page on tdplay.site, not a site of their own
+        var blocked = own || C.frameable(A.site) === false;
+        var away = !own && TD.unframe() ? " · opens in the side panel" : " · opens in a new tab";
         var t = TD.h("div", { "class": "atile", title: A.domain + (blocked ? away : ""), onclick: function () { load(A.site, false, A.name); } }, [
           TD.avatar(A), TD.h("div", { "class": "nm", text: A.name }), TD.h("div", { "class": "ct", text: A.domain + (blocked ? " ↗" : "") })]);
         return t;

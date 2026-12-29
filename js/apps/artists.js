@@ -33,6 +33,12 @@
       }
       function renderArtist(A) {
         win.setTitle("Artists — " + A.name);
+        // Some artists have no site of their own, so theirs is their page on tdplay.site — the OS's own
+        // website, which opens in the browser rather than in a window of the OS.
+        var own = !!(A.site && TD.ownSite(A.site)), blocked = !!(A.site && C.frameable(A.site) === false);
+        var tip = own ? "Opens in your browser — this is their page on tdplay.site"
+          : blocked ? (TD.unframe() ? "Opens in the side panel — this site doesn't allow embedding" : "Opens in a new tab — this site doesn't allow embedding")
+          : "Open inside TDPlay OS";
         var av = TD.avatar(A, 128); av.className += " atile"; av.style.cssText += "width:84px;height:84px;padding:0;border-radius:50%;cursor:default";
         var avImg = av.querySelector("img"); if (avImg) { avImg.style.width = "48px"; avImg.style.height = "48px"; }
         var head = TD.h("div", { style: "display:flex;gap:18px;align-items:center;flex-wrap:wrap;margin-bottom:14px" }, [
@@ -44,7 +50,7 @@
               TD.h("span", { text: TD.plural(A.count, "song") + " · first " + A.first.key + (A.last !== A.first ? " · latest " + A.last.key : "") }),
               A.domain ? TD.h("span", { text: " · " + A.domain }) : null]),
             TD.h("div", { "class": "pill-row", style: "margin-top:10px" }, TD.ui.playButtons(A.items, A.name).concat([
-              A.site ? TD.h("button", { "class": "btn", html: TD.icons.site + (C.frameable(A.site) === false ? " Website ↗" : " Website"), title: C.frameable(A.site) === false ? (TD.unframe() ? "Opens in the side panel — this site doesn't allow embedding" : "Opens in a new tab — this site doesn't allow embedding") : "Open inside TDPlay OS", onclick: function () { TD.open("browser", { url: A.site, title: A.name }); } }) : null,
+              A.site ? TD.h("button", { "class": "btn", html: TD.icons.site + (own || blocked ? " Website ↗" : " Website"), title: tip, onclick: function () { TD.open("browser", { url: A.site, title: A.name }); } }) : null,
               A.items.filter(function (i) { return i.apple; })[0] ? TD.h("button", { "class": "btn apple", html: TD.icons.appleG, title: "Apple Music", onclick: function () { var it = A.items.filter(function (i) { return i.apple; })[0]; TD.open("apple", { link: it.apple, item: it, label: A.name }); } }) : null,
               A.site ? TD.h("a", { "class": "btn sm", href: A.site, target: "_blank", rel: "noopener", html: TD.icons.ext + " Open in a new tab", title: "Leave the OS and open it in Chrome", onclick: function (e) { if (TD.openInPanel(A.site)) e.preventDefault(); } }) : null
             ]))
